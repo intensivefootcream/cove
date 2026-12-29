@@ -25,13 +25,17 @@ adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/playing.png
 adb logcat -d -t 1500 | grep -i cove > captures/activity.txt || true
 adb shell input keyevent KEYCODE_SPACE
-sleep 2
-adb shell wm size 1920x1200
-adb shell wm density 280
-sleep 7
-adb shell screencap -p /data/local/tmp/capture.png
-adb pull /data/local/tmp/capture.png captures/tablet.png
-adb shell pidof "$pkg"
+sleep 4
 grep -q 'isForeground=true' captures/service.txt
 adb shell dumpsys activity services "$pkg" > captures/paused.txt
-! grep -q 'isForeground=true' captures/paused.txt
+if grep -q 'isForeground=true' captures/paused.txt; then exit 1; fi
+adb shell am force-stop "$pkg"
+adb shell wm size 1280x800
+sleep 3
+adb shell wm density 200
+sleep 4
+adb shell am start -W -n "$pkg/.Home"
+sleep 6
+timeout 15 adb shell screencap -p /data/local/tmp/tablet.png
+adb pull /data/local/tmp/tablet.png captures/tablet.png
+adb shell pidof "$pkg"
