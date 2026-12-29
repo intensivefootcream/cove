@@ -46,7 +46,9 @@ flowchart TD
 | <img src="docs/images/phone.png" width="325" alt="Cove with the Rainy desk mix ready to play"> | <img src="docs/images/playing.png" width="325" alt="Cove playing pink noise and rain with pause, extend and end controls"> |
 | Pick a mix or adjust any layer. | Pause, add five minutes or end the session. |
 
-Android 15 emulator captures.
+<img src="docs/images/tablet.png" width="100%" alt="Cove in a wide Android window with the task and player beside the mixer">
+
+Android 15 emulator captures. In a wide window the player stays beside the mixer.
 
 ## Install
 
@@ -122,7 +124,7 @@ For your own release set `COVE_STORE` to an absolute path to your keystore with 
 
 ## Compatibility
 
-Android 10+ (API 29). Targets Android 15 (API 35). An Android 15 emulator confirmed launch, tap-to-play and the foreground media session. Samsung One UI, DeX, real headphones and third-party player behaviour need physical-device testing. Synthesis runs continuously during playback. Sound and battery use vary by device. No clinical or hearing calibration is implied.
+Android 10+ (API 29). Targets Android 15 (API 35). Android 15 emulator checks covered phone and tablet layouts, touch playback and pause, the foreground media session, and keyboard resume after Tab. Samsung One UI, DeX, real headphones and third-party player behaviour need physical-device testing. Synthesis runs continuously during playback. Sound and battery use vary by device. No clinical or hearing calibration is implied.
 
 ## Licence
 
