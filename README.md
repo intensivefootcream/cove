@@ -1,0 +1,131 @@
+<p align="center"><img width="100%" src="docs/images/banner.png" alt="Cove. Mix a soundscape for focus."></p>
+
+<p align="center">
+<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-9be2cf?style=flat-square"></a>
+<a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-ffb485?style=flat-square"></a>
+<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Under 60 KiB" src="https://img.shields.io/badge/APK-under_60_KiB-b7c7ee?style=flat-square"></a>
+<a href="#permissions-and-privacy"><img alt="Offline playback" src="https://img.shields.io/badge/Playback-offline-9be2cf?style=flat-square"></a>
+<a href="https://github.com/intensivefootcream/cove/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/cove/actions/workflows/android.yml/badge.svg"></a>
+</p>
+
+**Start your favourite mix with one tap, write down one small step and hide the controls.**
+
+## The problem
+
+When you are trying to start a task, picking the perfect playlist can turn into a task of its own. Some people prefer steady noise. Others find it distracting. A [2024 review of 13 studies](https://pubmed.ncbi.nlm.nih.gov/38428577/) found small average benefits from white or pink noise on short tasks among children and young adults with ADHD or elevated symptoms. The review found no eligible studies of brown noise. Cove lets you try different sounds, including silence, without prescribing a treatment.
+
+## The fix
+
+Tap Play to start with pink noise and a little rain. Change one layer at a time. Your last mix is remembered, even if you never name it.
+
+```mermaid
+flowchart TD
+    A["Play in Cove, Quick Settings or Aster"] --> B["Recall the last mix"]
+    B --> C["Generate noise and nature"]
+    B --> D["Loop an optional audio file"]
+    C --> E["Apply levels and timer"]
+    D --> E
+    E --> F{"Timed session?"}
+    F -->|Yes| G["Fade over the final 12 seconds"]
+    F -->|No| H["Play until paused or ended"]
+```
+
+## What makes it different
+
+| Typical task | In Cove |
+|---|---|
+| Find a background track | Choose a noise colour, then add rain, surf, wind, fire or a stream. The stereo textures are synthesised on the device. |
+| Get started when a full session feels too big | Choose **First five** and enter one concrete action, such as “Open the report”. |
+| Stay with the task | The four-corners button hides the mixer and the clock. There are no streaks or scores. |
+| Return to a useful mix | Save the mix by name or use the quick panel to play your last settings. |
+
+## Screenshots
+
+| Ready to start | In focus |
+| --- | --- |
+| <img src="docs/images/phone.png" width="325" alt="Cove with the Rainy desk mix ready to play"> | <img src="docs/images/playing.png" width="325" alt="Cove playing pink noise and rain with pause, extend and end controls"> |
+| Pick a mix or adjust any layer. | Pause, add five minutes or end the session. |
+
+Android 15 emulator captures.
+
+## Install
+
+1. Download **Cove.apk** from the [latest release](https://github.com/intensivefootcream/cove/releases/latest).
+2. Open it on Android 10 or later. If prompted, allow your browser or file manager to install this app. You can turn that permission back off after installation.
+3. Start with low media volume. Tap **Play**. For a one-tap shortcut, open the sliders at the top and select **Add Quick Settings tile**. On older Android versions, edit the panel and drag Cove into it.
+
+## Permissions and privacy
+
+| Android permission or access | Purpose | When |
+|---|---|---|
+| Foreground service and media playback | Keep a visible media session while sound is playing | Required for playback |
+| Wake lock | Keep generating audio when the screen sleeps | Only during playback |
+| File picker grant | Read the song you select, including when a saved mix is recalled | Optional |
+| Internet | Check and download public GitHub releases over HTTPS | Update features only |
+| Request package installs and update without user action | Let the Android installer handle a verified Cove update | Optional, subject to Android approval |
+
+No account, tracking, adverts, microphone, contacts, location or broad storage access. Mixes, the task and selected file references live in private app storage. Android backup is disabled. Choose a local file for offline music. A cloud file provider may use its own connection. Opening external links uses your browser.
+
+Update checks are off by default. Choose **Settings → Automatic updates** for daily checks on open or automatic installation when supported. GitHub receives the request and your IP address. Cove checks the release digest, package name, version and signing certificate. Android may still require confirmation. See [Android installer rules](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)).
+
+## Using Cove
+
+- **Mixer** — tap a layer name to see choices and explanations. Drag to change that layer’s level. Black silences the noise generator. Green and grey are interpretations. Velvet produces sparse soft impulses.
+- **Music** — pick one supported file to loop it. Or choose **Play alongside another app**, then start your music elsewhere. The other app controls its own volume and keeps playing when Cove’s timer ends. In this mode Cove skips audio focus requests, so interruption behaviour can vary.
+- **Session** — tap the duration for 5 to 90 minutes, a custom 1 to 720 minutes or continuous play. While playing, **+5** extends the timer. **Pause** preserves your place while the process remains in memory. **End** resets the session. Loading a preset starts its duration afresh if already playing.
+- **Quick access** — use the panel tile, the system media controls or Space with the app in keyboard mode. Headphone disconnection pauses on Android’s noisy-output event. If Space moves focus without playing, press Tab first or use the on-screen button. Esc leaves focus view in DeX.
+- **Aster** — enable **Settings → Aster shortcut** to expose an extra launcher icon. Reopen [Aster](https://github.com/intensivefootcream/aster), search for **Cove Toggle**, long-press the result and select **Set alias**. Enter `focus`. Type `focus` and press Enter to play or pause. Any launcher can call this optional action. It cannot change your mix or read your task.
+- **Listening comfort** — levels are relative gains. They cannot measure the sound pressure at your ears. Keep device volume modest and take breaks. See [WHO safe listening advice](https://cdn.who.int/media/docs/default-source/ncds/tips-for-safe-listening.pdf).
+
+## Troubleshooting
+
+<details><summary>My music stops or gets quieter.</summary>
+
+Android manages audio focus between apps. Choose the alongside option first. If your player or device still interrupts the mix, select a local file instead. Streaming subscriptions and protected downloads cannot be imported as files.
+</details>
+
+<details><summary>The audio stops with the screen off.</summary>
+
+Check whether Cove appears in Samsung’s sleeping or deep sleeping apps. If necessary, remove it from that list. Unrestricted battery use can increase power consumption. Do not force-stop the app.
+</details>
+
+<details><summary>Aster cannot find the shortcut.</summary>
+
+Check for the second Cove Toggle icon in the launcher. Close and reopen Aster so it reloads launcher entries. A duplicate alias needs a different keyword.
+</details>
+
+<details><summary>A saved song is unavailable.</summary>
+
+Reselect the file after moving or deleting it, revoking access, or disconnecting cloud storage. Save the updated mix again.
+</details>
+
+## Build from source
+
+Use JDK 17, Android SDK 35, build tools 35.0.0, Gradle 8.14.3 and Android Gradle Plugin 8.7.3. No third-party runtime dependencies.
+
+```sh
+gradle :app:assembleDebug
+javac -d /tmp/cove-check app/src/main/java/io/github/intensivefootcream/cove/Sound.java tests/AudioCheck.java
+java -cp /tmp/cove-check io.github.intensivefootcream.cove.AudioCheck
+```
+
+For your own release set `COVE_STORE` to an absolute path to your keystore with alias `cove` and set `COVE_PASSWORD` through your local secret manager. Run `gradle :app:assembleRelease` or `bash build-sdk.sh` with `ANDROID_HOME` set. The SDK script writes `build/sdk/Cove.apk`. Keep the signing key private. A fork needs its own release endpoint, package and signing key. Version changes apply to both build paths.
+
+| File | Role |
+|---|---|
+| Home, Coast and Glyph | Responsive controls, accessible labels and hand-drawn scenery |
+| Mix and Sound | Saved session settings and the stereo signal generators |
+| Player | Foreground service, Android media session, file playback and timer |
+| Panel and Toggle | Quick Settings and the optional launcher action |
+| Updates and UpdateResult | GitHub release checks and Android installation |
+| tests | Standalone audio tests and a fresh-emulator smoke test |
+
+## Compatibility
+
+Android 10+ (API 29). Targets Android 15 (API 35). An Android 15 emulator confirmed launch, tap-to-play and the foreground media session. Samsung One UI, DeX, real headphones and third-party player behaviour need physical-device testing. Synthesis runs continuously during playback. Sound and battery use vary by device. No clinical or hearing calibration is implied.
+
+## Licence
+
+[MIT](LICENSE) © intensivefootcream
+
+<img src="docs/images/icon-128.png" width="48" alt="Cove sunrise">
