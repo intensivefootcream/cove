@@ -1,5 +1,8 @@
 name: Android
-on: [push, pull_request]
+on:
+  push:
+    paths-ignore: ['docs/**', 'README.md']
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -27,10 +30,14 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           sdkmanager "emulator" "system-images;android-35;default;x86_64"
-          echo no | avdmanager create avd --force -n cove -k "system-images;android-35;default;x86_64" -d pixel_4
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force -n cove -p "$ANDROID_AVD_HOME/cove.avd" -k "system-images;android-35;default;x86_64" -d pixel_4 <<< no
+          test -s "$ANDROID_AVD_HOME/cove.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/cove.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/cove.ini"
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           adb start-server
-          emulator -avd cove -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -no-metrics > /tmp/boot.log 2>&1 &
+          emulator -avd cove -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader > /tmp/boot.log 2>&1 &
           pid=$!
           trap 'adb emu kill || true; tail -30 /tmp/boot.log' EXIT
           for n in {1..100}; do
