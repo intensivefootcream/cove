@@ -24,11 +24,16 @@ adb shell dumpsys activity services "$pkg" > captures/service.txt
 adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/playing.png
 adb logcat -d -t 1500 | grep -i cove > captures/activity.txt || true
-adb shell input keyevent KEYCODE_SPACE
-sleep 4
+adb shell input tap 145 544
+sleep 3
 grep -q 'isForeground=true' captures/service.txt
 adb shell dumpsys activity services "$pkg" > captures/paused.txt
 if grep -q 'isForeground=true' captures/paused.txt; then exit 1; fi
+# On Android the initial navigation key can switch from touch to keyboard mode.
+adb shell input keyevent KEYCODE_TAB
+adb shell input keyboard keyevent KEYCODE_SPACE
+sleep 3
+adb shell dumpsys activity services "$pkg" > captures/keyboard.txt
 adb shell am force-stop "$pkg"
 adb shell wm size 1280x800
 sleep 3
