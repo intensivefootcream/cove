@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.intensivefootcream.cove'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.intensivefootcream.cove'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (System.getenv('COVE_STORE')) {
+            release {
+                storeFile file(System.getenv('COVE_STORE'))
+                storePassword System.getenv('COVE_PASSWORD')
+                keyAlias 'cove'
+                keyPassword System.getenv('COVE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release { if (System.getenv('COVE_STORE')) signingConfig signingConfigs.release }
+    }
+}
