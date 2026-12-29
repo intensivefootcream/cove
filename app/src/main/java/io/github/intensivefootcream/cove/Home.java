@@ -80,7 +80,7 @@ public final class Home extends Activity {
         v.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",0));v.setIncludeFontPadding(false);return v;
     }
     TextView button(String t,int ink,int fill,Runnable r){
-        TextView v=label(t,15,ink,true);tap(v,fill,32,r);v.setGravity(Gravity.CENTER);pad(v,10,7);return v;
+        TextView v=label(t,15,ink,true);tap(v,fill,32,r);v.setGravity(Gravity.CENTER);pad(v,7,7);return v;
     }
     Glyph icon(String name,String hint,int ink,Runnable action){
         Glyph g=new Glyph(this,name,ink);g.setContentDescription(hint);g.setTooltipText(hint);tap(g,0,26,action);return g;
@@ -138,19 +138,22 @@ public final class Home extends Activity {
         int variant=m.scene==1?1:m.scene==2||m.scene==4?2:0;
         hero.addView(new Coast(this,variant),new FrameLayout.LayoutParams(-1,-1));
         LinearLayout inside=box(false);pad(inside,22,20);hero.addView(inside,new FrameLayout.LayoutParams(-1,-1));
-        inside.setMinimumHeight(dp(quiet?340:wide?304:232));
+        
         status=label("READY",11,MINT,true);overline(status);full(inside,status);gap(inside,7);
         TextView name=label(m.title,wide?39:33,CREAM,false);name.setTypeface(Typeface.SERIF);single(name);
         name.setShadowLayer(7,0,2,0x65132042);full(inside,name);
         TextView desc=label(m.summary(),14,CREAM,true);desc.setShadowLayer(6,0,1,0xef112239);gap(inside,5);full(inside,desc);
-        add(inside,new Space(this),1,38,1);
+        add(inside,new Space(this),1,0,1);
         LinearLayout control=box(true);
         play=icon("play","Play",INK,this::toggle);tap(play,MINT,40,this::toggle);add(control,play,64,64,0);gap(control,12);
-        time=button("",CREAM,0xad122337,this::duration);time.setContentDescription("Set session timer");add(control,time,0,48,1);
+        time=button("",CREAM,0xad122337,this::duration);time.setContentDescription("Set session timer");time.setSingleLine();time.setAutoSizeTextTypeUniformWithConfiguration(11,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);add(control,time,0,48,1);
         extend=button("+5",CREAM,0xad122337,()->{Player.send(this,"extend");sync();});
-        extend.setContentDescription("Add five minutes");add(control,extend,52,48,0);
-        stop=button("End",CREAM,0xad122337,()->{Player.send(this,"stop");sync();});add(control,stop,55,48,0);
-        full(inside,control);full(parent,hero);
+        extend.setContentDescription("Add five minutes");LinearLayout.LayoutParams more=lp(48,48,0);more.leftMargin=dp(5);control.addView(extend,more);
+        stop=button("End",CREAM,0xad122337,()->{Player.send(this,"stop");sync();});LinearLayout.LayoutParams end=lp(52,48,0);end.leftMargin=dp(5);control.addView(stop,end);
+        full(inside,control);
+        int height=quiet?340:wide?304:232;
+        height+=Math.max(0,Math.round((getResources().getConfiguration().fontScale-1)*110));
+        add(parent,hero,-1,height,0);
     }
     void toggle(){Player.send(this,"toggle");sync();}
     final Runnable pulse=new Runnable(){public void run(){sync();timer.postDelayed(this,450);}};

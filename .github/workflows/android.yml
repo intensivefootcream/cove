@@ -37,7 +37,7 @@ jobs:
           printf 'avd.ini.encoding=UTF-8\npath=%s/cove.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/cove.ini"
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           adb start-server
-          emulator -avd cove -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader > /tmp/boot.log 2>&1 &
+          emulator -avd cove -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -feature -Vulkan -cores 2 -memory 2048 > /tmp/boot.log 2>&1 &
           pid=$!
           trap 'adb emu kill || true; tail -30 /tmp/boot.log' EXIT
           for n in {1..100}; do
@@ -47,7 +47,8 @@ jobs:
             sleep 2
           done
           adb shell getprop sys.boot_completed | grep -q 1
-          bash tests/device.sh app/build/outputs/apk/debug/app-debug.apk
+          df -h .
+          timeout 110 bash -x tests/device.sh app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name == 'push'
         with:
