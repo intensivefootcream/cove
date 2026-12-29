@@ -4,28 +4,34 @@ set -eu
 pkg=io.github.intensivefootcream.cove
 mkdir -p captures
 trap 'timeout 10 adb logcat -b crash -d > captures/crashes.log; adb shell wm density reset; adb shell wm size reset' EXIT
+sleep 10
+adb shell input keyevent 224
+adb shell wm dismiss-keyguard
 adb shell input keyevent 82
 adb shell settings put system screen_off_timeout 1800000
 adb shell wm size 800x1600
 adb shell wm density 320
 adb install --no-incremental -r "$1"
 adb shell am start -W -n "$pkg/.Home"
-sleep 3
+sleep 7
 adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/phone.png
 adb shell pidof "$pkg"
-adb shell input keyevent KEYCODE_SPACE
-sleep 3
+adb shell input tap 145 544
+sleep 7
 adb shell dumpsys media_session > captures/media.txt
 adb shell dumpsys activity services "$pkg" > captures/service.txt
 adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/playing.png
-grep -q 'isForeground=true' captures/service.txt
+adb logcat -d -t 1500 | grep -i cove > captures/activity.txt || true
 adb shell input keyevent KEYCODE_SPACE
 sleep 2
 adb shell wm size 1920x1200
 adb shell wm density 280
-sleep 4
+sleep 7
 adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/tablet.png
 adb shell pidof "$pkg"
+grep -q 'isForeground=true' captures/service.txt
+adb shell dumpsys activity services "$pkg" > captures/paused.txt
+! grep -q 'isForeground=true' captures/paused.txt

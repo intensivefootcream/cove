@@ -51,8 +51,14 @@ public final class Home extends Activity {
     protected void onPause(){timer.removeCallbacks(pulse);super.onPause();}
     protected void onDestroy(){pool.shutdownNow();super.onDestroy();}
     public void onBackPressed(){if(quiet){quiet=false;redraw();}else super.onBackPressed();}
+    public boolean dispatchKeyEvent(KeyEvent e){
+        if(e.getKeyCode()==KeyEvent.KEYCODE_SPACE&&e.hasNoModifiers()){
+            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)toggle();
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
     public boolean onKeyDown(int key,KeyEvent e){
-        if(e.getRepeatCount()==0&&key==KeyEvent.KEYCODE_SPACE){toggle();return true;}
         if(key==KeyEvent.KEYCODE_ESCAPE&&quiet){quiet=false;redraw();return true;}
         return super.onKeyDown(key,e);
     }
@@ -121,7 +127,7 @@ public final class Home extends Activity {
         add(task,prompt,0,-2,1);add(task,new Glyph(this,note.isEmpty()?"plus":"arrow",sub),42,44,0);full(left,task);
         if(quiet){gap(left,14);full(left,button("Show mixer",accent,0,()->{quiet=false;redraw();}));sync();return;}
         LinearLayout right=box(false);
-        if(wide){gap(body,30);add(body,right,0,-2,1);}else{gap(body,10);full(body,right);}
+        if(wide){gap(body,30);add(body,right,0,-2,1);}else{gap(body,6);full(body,right);}
         LinearLayout head=box(true);
         add(head,label("Sound layers",21,fg,true),0,52,1);
         add(head,button("Mixes",accent,0,this::presets),-2,-2,0);
@@ -130,7 +136,7 @@ public final class Home extends Activity {
         layer(right,0,Sound.colors[m.color]+" noise","noise",peach,m.base,m.color!=8,this::noise);
         layer(right,1,m.scene==5?"Add nature":Sound.places[m.scene],"nature",accent,m.nature,m.scene!=5,this::nature);
         layer(right,2,m.alongside?"Other music app":m.uri.isEmpty()?"Add music":m.song,"music",lilac,m.music,!m.uri.isEmpty(),this::songs);
-        TextView hint=label("Start low. Adjust each layer to taste.",13,sub,false);hint.setGravity(Gravity.CENTER);pad(hint,0,8);full(right,hint);
+        TextView hint=label("Start low. Adjust each layer to taste.",13,sub,false);hint.setGravity(Gravity.CENTER);pad(hint,0,3);full(right,hint);
         sync();
     }
     void hero(LinearLayout parent){
@@ -151,7 +157,7 @@ public final class Home extends Activity {
         extend.setContentDescription("Add five minutes");LinearLayout.LayoutParams more=lp(48,48,0);more.leftMargin=dp(5);control.addView(extend,more);
         stop=button("End",CREAM,0xad122337,()->{Player.send(this,"stop");sync();});LinearLayout.LayoutParams end=lp(52,48,0);end.leftMargin=dp(5);control.addView(stop,end);
         full(inside,control);
-        int height=quiet?340:wide?304:232;
+        int height=quiet?340:wide?304:224;
         height+=Math.max(0,Math.round((getResources().getConfiguration().fontScale-1)*110));
         add(parent,hero,-1,height,0);
     }
@@ -198,7 +204,7 @@ public final class Home extends Activity {
             });
             LinearLayout.LayoutParams sl=lp(-1,48,0);sl.topMargin=-dp(9);pane.addView(slider,sl);
         }
-        full(parent,pane);gap(parent,10);
+        full(parent,pane);gap(parent,8);
     }
     AlertDialog.Builder dialog(String title){return new AlertDialog.Builder(this,bg==0xfff6f5f0?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle(title);}
     interface Choice{void pick(int i);}
