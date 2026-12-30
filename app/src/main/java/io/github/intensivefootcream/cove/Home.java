@@ -216,8 +216,9 @@ public final class Home extends Activity {
                 add(text,caption,0,-2,1);
             }else add(text,t,0,48,1);
             add(text,new Glyph(this,"down",sub),32,36,0);
-            t.setMaxWidth(dp(wide?188:132));
-            add(choose,text,-2,-2,0);
+            if(id!=1)t.setMaxWidth(dp(wide?188:132));
+            if(id==1)add(choose,text,0,48,1);
+            else add(choose,text,-2,-2,0);
         }else{
             LinearLayout titles=box(false);full(titles,t);
             if(id==2&&wide){gap(titles,3);full(titles,label(m.alongside?"Control playback in your music app":"Choose a file or play alongside another app",13,sub,false));}

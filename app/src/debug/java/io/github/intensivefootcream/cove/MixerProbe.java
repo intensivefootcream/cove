@@ -19,6 +19,8 @@ public class MixerProbe extends Instrumentation {
         try {
             home=(Home)startActivitySync(new Intent(getTargetContext(),Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             ui=getUiAutomation();
+            if(bounds("Soft rain").width()<home.dp(52)||bounds("Nature library").width()<home.dp(70))
+                throw new AssertionError("Nature caption collapsed");
             tap("Mixes");
             tap("First five");
             tap("Play");
