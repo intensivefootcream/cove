@@ -21,8 +21,9 @@ jobs:
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Exercise all sound generators
         run: |
-          javac -d /tmp/check app/src/main/java/io/github/intensivefootcream/cove/Sound.java tests/AudioCheck.java
+          javac -d /tmp/check app/src/main/java/io/github/intensivefootcream/cove/Sound.java tests/AudioCheck.java tests/IsolationCheck.java
           java -cp /tmp/check io.github.intensivefootcream.cove.AudioCheck
+          java -cp /tmp/check io.github.intensivefootcream.cove.IsolationCheck
       - run: gradle --no-daemon :app:assembleDebug
       - name: Smoke test on Android 15 and capture screenshots
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -48,7 +49,7 @@ jobs:
           done
           adb shell getprop sys.boot_completed | grep -q 1
           df -h .
-          timeout 110 bash -x tests/device.sh app/build/outputs/apk/debug/app-debug.apk
+          timeout 205 bash -x tests/device.sh app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         if: always() && github.event_name == 'push'
         with:

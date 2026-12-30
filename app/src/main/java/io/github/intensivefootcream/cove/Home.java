@@ -47,8 +47,8 @@ public final class Home extends Activity {
         setContentView(root);redraw();
     }
     protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putBoolean("quiet",quiet);}
-    protected void onResume(){super.onResume();pulse.run();updates.onOpen();}
-    protected void onPause(){timer.removeCallbacks(pulse);super.onPause();}
+    protected void onResume(){super.onResume();Mix saved=Mix.load(this);if(!saved.toString().equals(m.toString())){m=saved;redraw();}pulse.run();updates.onOpen();}
+    protected void onPause(){timer.removeCallbacks(pulse);timer.removeCallbacks(stopSilent);stopSilent.run();super.onPause();}
     protected void onDestroy(){pool.shutdownNow();super.onDestroy();}
     public void onBackPressed(){if(quiet){quiet=false;redraw();}else super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e){
@@ -93,33 +93,44 @@ public final class Home extends Activity {
     }
     void overline(TextView v){v.setLetterSpacing(.15f);}
     void single(TextView v){v.setSingleLine();v.setEllipsize(TextUtils.TruncateAt.END);}
+    TextView titleView,summaryView;
+    final Runnable stopSilent=()->{if(!m.audible()&&Player.active())Player.send(this,"pause");};
+    int tint(int colour){return (colour&0x00ffffff)|0x1c000000;}
+    boolean small;
     void redraw(){
         int mode=prefs.getInt("look",0);
         boolean light=mode==2||mode==3&&(getResources().getConfiguration().uiMode&48)==16;
-        bg=light?0xfff6f5f0:mode==1?Color.BLACK:0xff0d141e;
-        card=light?0xffffffff:mode==1?0xff101214:0xff19232f;
-        fg=light?0xff102934:0xfff3f5f6;sub=light?0xff516471:0xffafbfcd;accent=light?0xff16695e:MINT;
-        line=light?0xffdae5e5:0xff394651;peach=light?0xff9d4829:0xffffb38c;lilac=light?0xff7151a2:0xffcbb6ff;
+        bg=light?0xfff6f5f0:mode==1?Color.BLACK:0xff0a121b;
+        card=light?0xffffffff:mode==1?0xff101214:0xff172431;
+        fg=light?0xff102934:0xfff4f6fb;sub=light?0xff516471:0xffadc0d1;accent=light?0xff126457:MINT;
+        line=light?0xffd5e0e2:0xff405265;peach=light?0xff99452d:0xffffb493;lilac=light?0xff664699:0xffcbb6ff;
         getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
         getWindow().getDecorView().setSystemUiVisibility(light?8208:0);
         root.setBackgroundColor(bg);root.removeAllViews();
         int width=getResources().getConfiguration().screenWidthDp;
-        wide=width>=800&&!quiet;
+        wide=width>=800&&!quiet;small=width<365;
+        int old=scroll==null?0:scroll.getScrollY();
         scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
-        root.addView(scroll,new FrameLayout.LayoutParams(Math.min(dp(wide?1110:560),dp(width)),MATCH_PARENT,Gravity.CENTER_HORIZONTAL));
-        LinearLayout page=box(false);pad(page,width<365?12:20,10);scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+        root.addView(scroll,new FrameLayout.LayoutParams(Math.min(dp(wide?1176:560),dp(width)),MATCH_PARENT,Gravity.CENTER_HORIZONTAL));
+        LinearLayout page=box(false);pad(page,wide?30:small?12:18,wide?20:8);page.setGravity(Gravity.CENTER_VERTICAL);
+        scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+        if(old>0&&!quiet)scroll.post(()->scroll.scrollTo(0,old));
         LinearLayout top=box(true);
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.cove);add(top,logo,36,36,0);gap(top,10);
-        TextView brand=label("Cove",27,fg,true);brand.setLetterSpacing(-.04f);add(top,brand,0,52,1);
-        if(!quiet)add(top,icon("info","Sound guide",sub,this::guide),48,48,0);
-        add(top,icon("focus",quiet?"Show mixer":"Hide mixer and timer",quiet?accent:sub,()->{quiet=!quiet;redraw();}),48,48,0);
-        if(!quiet)add(top,icon("settings","Settings",sub,this::settings),48,48,0);
-        full(page,top);gap(page,wide?20:12);
-        LinearLayout body=box(wide);full(page,body);
+        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.cove);add(top,logo,40,40,0);gap(top,10);
+        TextView brand=label("Cove",28,fg,true);brand.setLetterSpacing(-.04f);add(top,brand,0,52,1);
+        if(wide)add(top,button("Focus view",accent,tint(accent),()->{quiet=true;redraw();}),112,48,0);
+        else add(top,icon("focus",quiet?"Show mixer":"Hide mixer and timer",quiet?accent:sub,()->{quiet=!quiet;redraw();}),48,48,0);
+        if(!quiet){
+            if(wide)gap(top,12);
+            add(top,icon("info","Sound guide",sub,this::guide),48,48,0);
+            add(top,icon("settings","Settings",sub,this::settings),48,48,0);
+        }
+        full(page,top);gap(page,wide?22:12);
+        LinearLayout body=box(wide);full(page,body);body.setGravity(Gravity.TOP);
         LinearLayout left=box(false);
-        if(wide)add(body,left,0,-2,1);else full(body,left);
-        hero(left);gap(left,12);
-        LinearLayout task=box(true);tap(task,card,19,this::task);pad(task,6,2);
+        if(wide)add(body,left,0,-2,1.08f);else full(body,left);
+        hero(left);gap(left,wide?14:10);
+        LinearLayout task=box(true);tap(task,card,18,this::task);pad(task,7,wide?9:4);
         add(task,new Glyph(this,"task",accent),44,44,0);
         String note=prefs.getString("task","");
         TextView prompt=label(note.isEmpty()?"What’s your next small step?":note,quiet?20:15,note.isEmpty()?sub:fg,false);
@@ -127,37 +138,42 @@ public final class Home extends Activity {
         add(task,prompt,0,-2,1);add(task,new Glyph(this,note.isEmpty()?"plus":"arrow",sub),42,44,0);full(left,task);
         if(quiet){gap(left,14);full(left,button("Show mixer",accent,0,()->{quiet=false;redraw();}));sync();return;}
         LinearLayout right=box(false);
-        if(wide){gap(body,30);add(body,right,0,-2,1);}else{gap(body,6);full(body,right);}
+        if(wide){gap(body,26);add(body,right,0,-2,1);}else{gap(body,8);full(body,right);}
         LinearLayout head=box(true);
-        add(head,label("Sound layers",21,fg,true),0,52,1);
-        add(head,button("Mixes",accent,0,this::presets),-2,-2,0);
-        add(head,icon("save","Save this mix",accent,this::save),48,48,0);
-        full(right,head);gap(right,4);
-        layer(right,0,Sound.colors[m.color]+" noise","noise",peach,m.base,m.color!=8,this::noise);
-        layer(right,1,m.scene==5?"Add nature":Sound.places[m.scene],"nature",accent,m.nature,m.scene!=5,this::nature);
-        layer(right,2,m.alongside?"Other music app":m.uri.isEmpty()?"Add music":m.song,"music",lilac,m.music,!m.uri.isEmpty(),this::songs);
-        TextView hint=label("Start low. Adjust each layer to taste.",13,sub,false);hint.setGravity(Gravity.CENTER);pad(hint,0,3);full(right,hint);
+        add(head,label("Mixer",wide?25:22,fg,true),0,52,1);
+        add(head,button("Mixes",accent,tint(accent),this::presets),80,48,0);
+        gap(head,4);add(head,icon("save","Save this mix",accent,this::save),48,48,0);
+        full(right,head);gap(right,wide?14:8);
+        layer(right,0,Sound.colors[m.color]+" noise","noise",peach,m.color!=8,this::noise);
+        String[] scenes={"nature","water","pine","fire","water","nature"};
+        layer(right,1,m.scene==5?"Add nature":Sound.places[m.scene],scenes[m.scene],accent,m.scene!=5,this::nature);
+        layer(right,2,m.alongside?"Other music app":m.uri.isEmpty()?"Add music":m.song,"music",lilac,!m.uri.isEmpty(),this::songs);
+        if(wide){
+            TextView hint=label("Solo plays one layer. Tap again to hear the mix.",14,sub,false);
+            hint.setGravity(Gravity.CENTER);pad(hint,0,7);full(right,hint);
+        }
         sync();
     }
     void hero(LinearLayout parent){
         FrameLayout hero=new FrameLayout(this);hero.setBackground(shape(0xff152337,28));hero.setClipToOutline(true);
         int variant=m.scene==1?1:m.scene==2||m.scene==4?2:0;
         hero.addView(new Coast(this,variant),new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout inside=box(false);pad(inside,22,20);hero.addView(inside,new FrameLayout.LayoutParams(-1,-1));
-        
-        status=label("READY",11,MINT,true);overline(status);full(inside,status);gap(inside,7);
-        TextView name=label(m.title,wide?39:33,CREAM,false);name.setTypeface(Typeface.SERIF);single(name);
-        name.setShadowLayer(7,0,2,0x65132042);full(inside,name);
-        TextView desc=label(m.summary(),14,CREAM,true);desc.setShadowLayer(6,0,1,0xef112239);gap(inside,5);full(inside,desc);
+        LinearLayout inside=box(false);pad(inside,wide?28:small?14:20,wide?27:18);hero.addView(inside,new FrameLayout.LayoutParams(-1,-1));
+        status=label("READY",11,MINT,true);overline(status);full(inside,status);gap(inside,6);
+        titleView=label(m.title,wide?43:32,CREAM,false);titleView.setTypeface(Typeface.SERIF);single(titleView);
+        titleView.setShadowLayer(7,0,2,0x65132042);full(inside,titleView);
+        summaryView=label(m.summary(),wide?16:14,CREAM,true);summaryView.setShadowLayer(6,0,1,0xef112239);
+        single(summaryView);gap(inside,5);full(inside,summaryView);
         add(inside,new Space(this),1,0,1);
         LinearLayout control=box(true);
-        play=icon("play","Play",INK,this::toggle);tap(play,MINT,40,this::toggle);add(control,play,64,64,0);gap(control,12);
-        time=button("",CREAM,0xad122337,this::duration);time.setContentDescription("Set session timer");time.setSingleLine();time.setAutoSizeTextTypeUniformWithConfiguration(11,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);add(control,time,0,48,1);
-        extend=button("+5",CREAM,0xad122337,()->{Player.send(this,"extend");sync();});
+        play=icon("play","Play",INK,this::toggle);tap(play,MINT,40,this::toggle);add(control,play,wide?74:60,wide?74:60,0);gap(control,10);
+        time=button("",CREAM,0xd0182a3c,this::duration);time.setContentDescription("Set session timer");time.setSingleLine();
+        time.setAutoSizeTextTypeUniformWithConfiguration(11,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);add(control,time,wide?121:0,50,wide?0:1);
+        extend=button("+5",CREAM,0xd0182a3c,()->{Player.send(this,"extend");sync();});
         extend.setContentDescription("Add five minutes");LinearLayout.LayoutParams more=lp(48,48,0);more.leftMargin=dp(5);control.addView(extend,more);
-        stop=button("End",CREAM,0xad122337,()->{Player.send(this,"stop");sync();});LinearLayout.LayoutParams end=lp(52,48,0);end.leftMargin=dp(5);control.addView(stop,end);
+        stop=button("End",CREAM,0xd0182a3c,()->{Player.send(this,"stop");sync();});LinearLayout.LayoutParams end=lp(52,48,0);end.leftMargin=dp(5);control.addView(stop,end);
         full(inside,control);
-        int height=quiet?340:wide?304:224;
+        int height=quiet?340:wide?(!m.uri.isEmpty()?440:382):205;
         height+=Math.max(0,Math.round((getResources().getConfiguration().fontScale-1)*110));
         add(parent,hero,-1,height,0);
     }
@@ -180,31 +196,72 @@ public final class Home extends Activity {
         play.setContentDescription(playing?"Pause":paused?"Resume":"Play");
         play.setTooltipText(play.getContentDescription());
     }
-    void layer(LinearLayout parent,int id,String name,String symbol,int color,int amount,boolean on,Runnable action){
-        LinearLayout pane=box(false);pane.setBackground(shape(card,20));pad(pane,10,on?3:7);
-        LinearLayout row=box(true);tap(row,0,14,action);
-        add(row,new Glyph(this,symbol,color),42,44,0);
-        TextView t=label(name,16,fg,true);single(t);add(row,t,0,48,1);
-        TextView pct=label(amount+"%",14,color,true);
-        if(on)add(row,pct,-2,48,0);
-        add(row,new Glyph(this,on?"arrow":"plus",sub),40,42,0);
-        full(pane,row);
+    final Runnable[] refresh=new Runnable[3];
+    void layer(LinearLayout parent,int id,String name,String symbol,int color,boolean on,Runnable action){
+        LinearLayout pane=box(false);pane.setBackground(shape(card,22));pad(pane,small?8:12,wide?12:6);
+        LinearLayout row=box(true);
+        LinearLayout choose=box(true);tap(choose,0,14,action);
+        Glyph art=new Glyph(this,symbol,color);art.setBackground(shape(tint(color),14));
+        add(choose,art,40,40,0);gap(choose,small?7:11);
+        TextView t=label(name,wide?18:16,fg,true);single(t);
         if(on){
-            SeekBar slider=new SeekBar(this);slider.setContentDescription(name+" level");
-            slider.setProgress(amount);slider.setProgressTintList(ColorStateList.valueOf(color));
-            slider.setProgressBackgroundTintList(ColorStateList.valueOf(line));slider.setThumbTintList(ColorStateList.valueOf(color));
-            slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-                public void onProgressChanged(SeekBar s,int val,boolean user){
-                    if(!user)return;pct.setText(val+"%");
-                    if(id==0)m.base=val;else if(id==1)m.nature=val;else m.music=val;
-                    if(Player.active())Player.live.mix=new Mix(m.toString());m.save(Home.this);
-                }
-                public void onStartTrackingTouch(SeekBar s){}
-                public void onStopTrackingTouch(SeekBar s){if(!m.audible()&&Player.active())Player.send(Home.this,"pause");}
-            });
-            LinearLayout.LayoutParams sl=lp(-1,48,0);sl.topMargin=-dp(9);pane.addView(slider,sl);
+            // Keep the chevron next to the name while letting long song titles shrink.
+            LinearLayout text=box(true);text.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            add(text,t,0,48,1);add(text,new Glyph(this,"down",sub),32,36,0);
+            t.setMaxWidth(dp(wide?188:132));
+            add(choose,text,-2,-2,0);
+        }else{
+            LinearLayout titles=box(false);full(titles,t);
+            if(id==2&&wide){gap(titles,3);full(titles,label(m.alongside?"Control playback in your music app":"Choose a file or play alongside another app",13,sub,false));}
+            add(choose,titles,0,-2,1);add(choose,new Glyph(this,m.alongside?"arrow":"plus",color),42,44,0);
         }
-        full(parent,pane);gap(parent,8);
+        add(row,choose,0,on?48:wide?54:48,1);
+        full(pane,row);
+        refresh[id]=null;
+        if(on){
+            TextView solo=button(m.solo==id?"Exit":"Solo",m.solo==id?card:color,m.solo==id?color:tint(color),()->{m.isolate(id);apply(false);});
+            solo.setTextSize(14);solo.setContentDescription(m.solo==id?"Exit solo":"Solo "+name);
+            add(row,solo,small?52:62,48,0);
+            LinearLayout controls=box(true);
+            Glyph speaker=icon("sound","Mute "+name,color,()->{m.toggleMute(id);custom();apply(false);});
+            add(controls,speaker,48,48,0);
+            Level slider=new Level(this,id,color,line,fg);
+            slider.setContentDescription(name+" level");slider.setProgress(m.level(id));add(controls,slider,0,48,1);
+            TextView pct=label("",14,color,true);pct.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
+            add(controls,pct,58,48,0);gap(controls,4);
+            refresh[id]=()->{
+                boolean silent=m.output(id)==0;
+                pct.setText(silent?m.level(id)==0?"Muted":"Off":m.level(id)+"%");
+                pct.setTextColor(silent?sub:color);
+                speaker.kind=silent?"mute":"sound";speaker.ink=silent?sub:color;speaker.invalidate();
+                speaker.setContentDescription((silent?"Unmute ":"Mute ")+name);speaker.setTooltipText(speaker.getContentDescription());
+                slider.silent=silent;slider.invalidate();
+            };
+            refresh[id].run();
+            slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+                int start=-1;
+                public void onProgressChanged(SeekBar s,int val,boolean user){
+                    if(!user)return;
+                    int old=m.solo;
+                    m.setLevel(id,val);
+                    if(val==0&&start>0)m.remember(id,start);
+                    custom();Player.adjust(m);m.save(Home.this);
+                    titleView.setText(m.title);summaryView.setText(m.summary());
+                    for(Runnable r:refresh)if(r!=null)r.run();
+                    timer.removeCallbacks(stopSilent);
+                    if(start<0&&!m.audible())timer.postDelayed(stopSilent,300);
+                    if(old!=m.solo&&start<0)redraw();
+                }
+                int previous;
+                public void onStartTrackingTouch(SeekBar s){start=m.level(id);previous=m.solo;}
+                public void onStopTrackingTouch(SeekBar s){
+                    start=-1;stopSilent.run();
+                    if(previous!=m.solo)redraw();
+                }
+            });
+            if(wide)gap(pane,6);full(pane,controls);
+        }
+        full(parent,pane);gap(parent,wide?12:9);
     }
     AlertDialog.Builder dialog(String title){return new AlertDialog.Builder(this,bg==0xfff6f5f0?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle(title);}
     interface Choice{void pick(int i);}
@@ -224,11 +281,19 @@ public final class Home extends Activity {
         d.show();d.getWindow().setLayout(Math.min(dp(500),getResources().getDisplayMetrics().widthPixels-dp(24)),WRAP_CONTENT);
     }
     void apply(boolean reset){
-        if(!m.audible()&&Player.active())Player.send(this,"stop");
+        stopSilent.run();
         m.save(this);Player.edit(m,reset);redraw();
     }
-    void noise(){list("Noise colour",Sound.colors,Sound.notes,m.color,i->{m.color=i;if(m.base==0)m.base=38;custom();apply(false);});}
-    void nature(){list("Nature",Sound.places,Sound.details,m.scene,i->{m.scene=i;if(m.nature==0)m.nature=32;custom();apply(false);});}
+    void noise(){list("Noise colour",Sound.colors,Sound.notes,m.color,i->{
+        m.color=i;if(i==8&&m.solo==0)m.solo=-1;
+        custom();apply(false);
+        if(i!=8&&m.output(0)==0)toast(Sound.colors[i]+" is muted. Tap its speaker to listen.");
+    });}
+    void nature(){list("Nature",Sound.places,Sound.details,m.scene,i->{
+        m.scene=i;if(i==5&&m.solo==1)m.solo=-1;
+        custom();apply(false);
+        if(i!=5&&m.output(1)==0)toast("Nature is muted. Tap its speaker to listen.");
+    });}
     void custom(){m.title="My mix";}
     void duration(){
         int[] values={5,15,25,45,60,90,0,-1};int selected=-1;
@@ -275,7 +340,7 @@ public final class Home extends Activity {
         String[] names=new String[items.size()+(keys.isEmpty()?0:1)],desc=new String[names.length];
         for(int i=0;i<items.size();i++){
             Mix a=items.get(i);names[i]=a.title+(i<keys.size()?"  ·  Saved":"");
-            desc[i]=a.summary()+"  ·  "+(a.minutes==0?"No timer":a.minutes+" min")+(!a.uri.isEmpty()?"  +  Music":"");
+            desc[i]=a.summary()+"  ·  "+(a.minutes==0?"No timer":a.minutes+" min");
         }
         if(!keys.isEmpty()){names[items.size()]="Delete a mix";desc[items.size()]="Only your saved mixes can be deleted.";}
         list("Mixes",names,desc,-1,i->{
@@ -297,7 +362,7 @@ public final class Home extends Activity {
                     try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),42);}
                     catch(Exception e){toast("No audio picker found");}
-                }else{m.alongside=i==1;m.uri=m.song="";Player.position=0;apply(false);cleanGrants();}
+                }else{if(m.solo==2)m.solo=-1;m.alongside=i==1;m.uri=m.song="";Player.position=0;apply(false);cleanGrants();}
             });
     }
     void cleanGrants(){
@@ -315,13 +380,13 @@ public final class Home extends Activity {
         try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
             if(c!=null&&c.moveToFirst()&&!c.isNull(0))name=c.getString(0);
         }catch(Exception ignored){}
-        Player.position=0;m.uri=uri.toString();m.song=name;m.alongside=false;if(m.music==0)m.music=25;apply(false);cleanGrants();
+        Player.position=0;m.uri=uri.toString();m.song=name;m.alongside=false;apply(false);cleanGrants();
     }
     void guide(){
         list("Sound guide",new String[]{"Try five minutes","Explore noise colours","Try nature","Less on screen","Focus and ADHD","Listening comfort"},
-            new String[]{"Start Rainy desk and write one small action. Try five minutes. If a layer distracts you, slide it to zero.",
+            new String[]{"Start Rainy desk and write one small action. Try five minutes. Tap a speaker to mute or restore a layer. Solo isolates a sound. Exit restores the mix. Changing colour keeps a muted layer silent.",
             "Compare nine textures, from deep brown to silence. Select one to use it.","Five continuously generated soundscapes. Select one to change the nature layer.",
-            "Tap the four corners at the top to hide settings, sliders and countdown. Space toggles playback in DeX.",
+            "Use Focus view or the corners icon at the top to hide settings, sliders and countdown. Space toggles playback in DeX.",
             "A review found small task benefits from white or pink noise in some young people with ADHD. No brown noise studies qualified. Use what works for you. Tap for the research.",
             "Start with low device volume and take breaks. Slider percentages show mix levels, not sound pressure at your ears. Tap for WHO guidance."},-1,i->{
             if(i==0){m.minutes=5;apply(true);}else if(i==1)noise();else if(i==2)nature();else if(i==3){quiet=true;redraw();}

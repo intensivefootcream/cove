@@ -31,11 +31,21 @@ public final class Player extends Service {
         if(reset)rest=-1;
         if(active()){
             boolean changed=live.mix.alongside!=m.alongside;
-            live.mix=new Mix(m.toString());
+            live.setMix(m);
             if(reset)live.setEnd(m.minutes*60000L);
             if(changed&&!live.focus())return;
             live.music();live.publish();
         }
+    }
+    void setMix(Mix m){
+        mix=new Mix(m);
+        if(ready){float g=gain()*mix.output(2)*.006f;mp.setVolume(g,g);}
+    }
+    static void adjust(Mix m){
+        if(!active())return;
+        boolean refresh=!live.mix.title.equals(m.title)||!live.mix.summary().equals(m.summary());
+        live.setMix(m);
+        if(refresh)live.publish();
     }
     final Handler h=new Handler(Looper.getMainLooper());
     final AudioAttributes attrs=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
@@ -122,7 +132,7 @@ public final class Player extends Service {
     void releaseSong(){if(mp!=null){mp.release();mp=null;}ready=false;}
     void broken(){
         releaseSong();say(this,"Can’t play this file. Pick another local audio file.");
-        if(mix.scene==5&&mix.color==8)end(false);
+        if(mix.output(0)+mix.output(1)==0)end(false);
     }
     void music(){
         if(Objects.equals(loaded,mix.uri))return;
@@ -148,7 +158,7 @@ public final class Player extends Service {
         public void run(){
             if(!running)return;
             if(until!=0&&SystemClock.elapsedRealtime()>=until){end(false);return;}
-            if(ready){float g=gain()*mix.music*.006f;mp.setVolume(g,g);}
+            if(ready){float g=gain()*mix.output(2)*.006f;mp.setVolume(g,g);}
             h.postDelayed(this,ready?70:250);
         }
     };
@@ -159,20 +169,25 @@ public final class Player extends Service {
             int stereo=AudioFormat.CHANNEL_OUT_STEREO,pcm=AudioFormat.ENCODING_PCM_16BIT;
             track=new AudioTrack.Builder().setAudioAttributes(attrs)
                 .setAudioFormat(new AudioFormat.Builder().setEncoding(pcm).setSampleRate(Sound.RATE).setChannelMask(stereo).build())
-                .setBufferSizeInBytes(Math.max(16384,AudioTrack.getMinBufferSize(Sound.RATE,stereo,pcm)*2)).build();
+                .setBufferSizeInBytes(Math.max(8192,AudioTrack.getMinBufferSize(Sound.RATE,stereo,pcm))).build();
             Sound l=new Sound(45671231),r=new Sound(3891217);
             short[] wave=new short[1024];double time=0;
             track.play();
             while(running&&generation==token){
                 Mix m=mix;float g=gain()*.01f;
-                l.levels(m.color,m.scene,m.base*g,m.nature*g,time);
-                r.levels(m.color,m.scene,m.base*g,m.nature*g,time);
+                l.levels(m.color,m.scene,m.output(0)*g,m.output(1)*g,time);
+                r.levels(m.color,m.scene,m.output(0)*g,m.output(1)*g,time);
                 for(int i=0;i<wave.length;){
                     float a=l.next(),b=r.next();
                     wave[i++]=Sound.pcm(.79f*a+.31f*b);wave[i++]=Sound.pcm(.79f*b+.31f*a);
                 }
                 time+=512.0/Sound.RATE;
-                if(track.write(wave,0,wave.length)<0)throw new IllegalStateException();
+                int offset=0;
+                while(offset<wave.length&&running&&generation==token){
+                    int written=track.write(wave,offset,wave.length-offset);
+                    if(written<=0)throw new IllegalStateException();
+                    offset+=written;
+                }
             }
         }catch(RuntimeException e){
             h.post(()->{if(generation==token&&running){say(this,"Audio output unavailable");end(true);}});

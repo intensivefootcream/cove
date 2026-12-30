@@ -17,6 +17,14 @@ final class Glyph extends View {
         switch(kind){
             case "play":p.setStyle(Paint.Style.FILL_AND_STROKE);Path a=new Path();a.moveTo(7,4);a.lineTo(20,12);a.lineTo(7,20);a.close();c.drawPath(a,p);break;
             case "pause":p.setStrokeWidth(4);line(c,8,5,8,19);line(c,16,5,16,19);break;
+            case "sound":case "mute":
+                line(c,3,9,7,9,12,5,12,19,7,15,3,15,3,9);
+                if(kind.equals("sound")){c.drawArc(8,7,17,17,-52,104,false,p);c.drawArc(4,3,21,21,-49,98,false,p);}
+                else{line(c,16,10,21,15);line(c,16,15,21,10);}break;
+            case "down":line(c,7,10,12,15,17,10);break;
+            case "pine":line(c,12,2,5,12,8,12,3,18,21,18,16,12,19,12,12,2);line(c,12,18,12,22);break;
+            case "water":for(int y=7;y<=18;y+=5){Path w=new Path();w.moveTo(2,y);w.rCubicTo(5,-6,9,6,20,0);c.drawPath(w,p);}break;
+            case "fire":Path f=new Path();f.moveTo(11,2);f.cubicTo(12,9,3,10,5,17);f.cubicTo(8,24,20,22,19,13);f.lineTo(17,9);f.lineTo(15,12);f.quadTo(16,6,11,2);c.drawPath(f,p);break;
             case "save":line(c,5,21,5,4,19,4,19,21,12,16,5,21);break;
             case "settings":for(int i=0;i<3;i++){int x=i==1?15:8,y=5+7*i;line(c,3,y,x-3,y);c.drawCircle(x,y,2.4f,p);line(c,x+3,y,21,y);}break;
             case "noise":for(int i=0;i<5;i++){int h=new int[]{3,7,10,5,2}[i];line(c,4+4*i,12-h,4+4*i,12+h);}break;
