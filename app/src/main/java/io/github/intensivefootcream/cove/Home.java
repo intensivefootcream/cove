@@ -226,12 +226,12 @@ public final class Home extends Activity {
             Glyph speaker=icon("sound","Mute "+name,color,()->{m.toggleMute(id);custom();apply(false);});
             add(controls,speaker,48,48,0);
             Level slider=new Level(this,id,color,line,fg);
-            slider.setContentDescription(name+" level");slider.setProgress(m.level(id));add(controls,slider,0,48,1);
+            slider.setContentDescription(name+" level");slider.setProgress(m.shown(id));add(controls,slider,0,48,1);
             TextView pct=label("",14,color,true);pct.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
             add(controls,pct,58,48,0);gap(controls,4);
             refresh[id]=()->{
                 boolean silent=m.output(id)==0;
-                pct.setText(silent?m.level(id)==0?"Muted":"Off":m.level(id)+"%");
+                pct.setText(silent?m.level(id)==0?"Muted":"Off":m.shown(id)+"%");
                 pct.setTextColor(silent?sub:color);
                 speaker.kind=silent?"mute":"sound";speaker.ink=silent?sub:color;speaker.invalidate();
                 speaker.setContentDescription((silent?"Unmute ":"Mute ")+name);speaker.setTooltipText(speaker.getContentDescription());
@@ -253,7 +253,7 @@ public final class Home extends Activity {
                     if(old!=m.solo&&start<0)redraw();
                 }
                 int previous;
-                public void onStartTrackingTouch(SeekBar s){start=m.level(id);previous=m.solo;}
+                public void onStartTrackingTouch(SeekBar s){start=m.shown(id);previous=m.solo;}
                 public void onStopTrackingTouch(SeekBar s){
                     start=-1;stopSilent.run();
                     if(previous!=m.solo)redraw();

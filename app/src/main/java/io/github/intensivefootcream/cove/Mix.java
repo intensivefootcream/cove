@@ -16,10 +16,13 @@ final class Mix {
         lastBase=from.lastBase;lastNature=from.lastNature;lastMusic=from.lastMusic;
     }
     int level(int id){return id==0?base:id==1?nature:music;}
+    int restored(int id){return id==0?lastBase:id==1?lastNature:lastMusic;}
+    // Auditioning a muted layer must leave its original zero intact when Solo exits.
+    int shown(int id){return solo==id&&level(id)==0?restored(id):level(id);}
     int output(int id){
         if(solo>=0&&solo!=id)return 0;
         if(id==0&&color==8||id==1&&scene==5||id==2&&uri.isEmpty())return 0;
-        return level(id);
+        return shown(id);
     }
     void remember(int id,int level){if(id==0)lastBase=level;else if(id==1)lastNature=level;else lastMusic=level;}
     void setLevel(int id,int level){
@@ -30,11 +33,10 @@ final class Mix {
     }
     void toggleMute(int id){
         if(solo!=-1&&solo!=id){solo=-1;if(level(id)>0)return;}
-        setLevel(id,level(id)>0?0:id==0?lastBase:id==1?lastNature:lastMusic);
+        setLevel(id,shown(id)>0?0:restored(id));
     }
     void isolate(int id){
         if(solo==id){solo=-1;return;}
-        if(level(id)==0)toggleMute(id);
         solo=id;
     }
     Mix(String json){
