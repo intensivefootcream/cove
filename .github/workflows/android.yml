@@ -41,7 +41,7 @@ jobs:
           printf 'hw.lcd.width=800\nhw.lcd.height=1600\nhw.lcd.density=320\nskin.name=800x1600\nskin.path=800x1600\n' >> "$ANDROID_AVD_HOME/cove.avd/config.ini"
           ulimit -c 0
           adb start-server
-          emulator -avd cove -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -feature -Vulkan -cores 2 -memory 3072 > /tmp/boot.log 2>&1 &
+          emulator -avd cove -no-window -no-snapshot -no-boot-anim -no-audio -gpu off -feature -Vulkan -cores 2 -memory 3072 > /tmp/boot.log 2>&1 &
           pid=$!
           trap 'adb emu kill || true; tail -30 /tmp/boot.log' EXIT
           for n in {1..100}; do

@@ -13,6 +13,8 @@ for setting in window_animation_scale transition_animation_scale animator_durati
 adb shell wm size
 adb shell wm density
 adb install --no-incremental -r "$1"
+python3 tests/touch.py
+adb shell pm clear "$pkg"
 adb shell am start -W -n "$pkg/.Home"
 sleep 7
 adb shell screencap -p /data/local/tmp/capture.png
@@ -36,8 +38,6 @@ adb shell input keyboard keyevent KEYCODE_SPACE
 sleep 3
 adb shell dumpsys activity services "$pkg" > captures/keyboard.txt
 grep -q isForeground=true captures/keyboard.txt
-adb shell pm clear "$pkg"
-python3 tests/touch.py
 adb shell pm clear "$pkg"
 adb shell am force-stop "$pkg"
 adb shell wm size 1280x800
