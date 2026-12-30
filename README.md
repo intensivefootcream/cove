@@ -3,7 +3,7 @@
 <p align="center">
 <a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-9be2cf?style=flat-square"></a>
 <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-ffb485?style=flat-square"></a>
-<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Under 60 KiB" src="https://img.shields.io/badge/APK-under_60_KiB-b7c7ee?style=flat-square"></a>
+<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Under 75 KiB" src="https://img.shields.io/badge/APK-under_75_KiB-b7c7ee?style=flat-square"></a>
 <a href="#permissions-and-privacy"><img alt="Offline playback" src="https://img.shields.io/badge/Playback-offline-9be2cf?style=flat-square"></a>
 <a href="https://github.com/intensivefootcream/cove/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/cove/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -16,12 +16,14 @@ When you are trying to start a task, picking the perfect playlist can turn into 
 
 ## The fix
 
-Tap Play to start with pink noise and a little rain. Change one layer at a time. Your last mix is remembered, even if you never name it.
+Tap Play to start with pink noise and a little rain. Tap **Nature library** to pick a field recording or a generated sound. Add your own song and adjust the three layers separately. Your last mix is remembered, even if you never name it.
 
 ```mermaid
 flowchart TD
     A["Play in Cove, Quick Settings or Aster"] --> B["Recall the last mix"]
-    B --> C["Generate noise and nature"]
+    B --> C["Generate coloured noise"]
+    B --> N["Play a recording or generate nature"]
+    N --> E
     B --> D["Loop an optional audio file"]
     C --> E["Apply levels and timer"]
     D --> E
@@ -34,11 +36,21 @@ flowchart TD
 
 | Typical task | In Cove |
 |---|---|
-| Find a background track | Choose a noise colour, then add rain, surf, wind, fire or a stream. The stereo textures are synthesised on the device. |
+| Find a background track | Combine a noise colour with one of 11 real recordings or five generated sounds. Add a song as a third layer. |
 | Get started when a full session feels too big | Choose **First five** and enter one concrete action, such as “Open the report”. |
 | Stay with the task | Focus view hides the mixer and clock. Look for the four corners on smaller screens. There are no streaks or scores. |
 | Identify a distracting sound | Tap **Solo** on that layer. **Exit** brings back the mix. Tap a speaker to mute or restore a layer. |
 | Return to a useful mix | Save the mix by name or use the quick panel to play your last settings. |
+
+## Nature library
+
+Real wind in pine trees, waves, rain, a stream, wood fire, rain against glass, Swedish woodland, night crickets, distant thunder and underwater sound. See the [complete catalogue and recording credits](docs/nature/v1/README.md).
+
+1. Tap the nature sound in **Mixer**. Under **Recordings**, tap a download size to save that sound and select it. Press Play if the player is paused.
+2. Tap **Solo** to hear the recording by itself. **Exit** restores your mix. A muted nature layer stays muted when you change sounds.
+3. Use **Manage** to remove individual downloads. Choose **Off** or another sound before removing the active one. You can download it again later.
+
+For offline setup use **Import ZIP** with the [complete recording pack](https://github.com/intensivefootcream/cove/releases/download/v1.2/Cove-Nature-1.2.zip), or the original six-file pack. Keep the ZIP intact. Cove recognises only the catalogue files and checks their sizes and SHA-256 digests. The complete pack takes about 26.4 MB after import. Generated sounds always work without a download.
 
 ## Screenshots
 
@@ -50,6 +62,10 @@ flowchart TD
 <img src="docs/images/tablet.png" width="100%" alt="Cove in a wide Android window with the task and player beside the mixer">
 
 Android 15 emulator captures. In a wide window the player stays beside the mixer.
+
+<img src="docs/images/library.png" width="360" alt="The Nature library with recordings, durations and download sizes">
+
+Each row shows the length and offline availability of a recording.
 
 ## Install
 
@@ -66,12 +82,14 @@ Already have Cove? Choose **Settings → Check now** or install the APK over the
 | Foreground service and media playback | Keep a visible media session while sound is playing | Required for playback |
 | Wake lock | Keep generating audio when the screen sleeps | Only during playback |
 | File picker grant | Read the song you select, including when a saved mix is recalled | Optional |
-| Internet | Check and download public GitHub releases over HTTPS | Update features only |
+| Internet | Download selected recordings and check or install updates from GitHub over HTTPS | Optional |
 | Request package installs and update without user action | Let the Android installer handle a verified Cove update | Optional, subject to Android approval |
 
 No account, tracking, adverts, microphone, contacts, location or broad storage access. Mixes, the task and selected file references live in private app storage. Android backup is disabled. Choose a local file for offline music. A cloud file provider may use its own connection. Opening external links uses your browser.
 
-Update checks are off by default. Choose **Settings → Automatic updates** for daily checks on open or automatic installation when supported. GitHub receives the request and your IP address. Cove checks the release digest, package name, version and signing certificate. Android may still require confirmation. See [Android installer rules](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)).
+Recordings download from raw.githubusercontent.com when selected. GitHub receives the request and your IP address. Imported recordings stay in private app storage. Cove uses no account and never uploads your song or ZIP.
+
+Update checks are off by default. Choose **Settings → Automatic updates** for daily checks on open or automatic installation when supported. Cove checks the release digest, package name, version and signing certificate. Android may still require confirmation. See [Android installer rules](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)).
 
 ## Using Cove
 
@@ -84,6 +102,12 @@ Update checks are off by default. Choose **Settings → Automatic updates** for 
 - **Listening comfort** — levels are relative gains. They cannot measure the sound pressure at your ears. Keep device volume modest and take breaks. See [WHO safe listening advice](https://cdn.who.int/media/docs/default-source/ncds/tips-for-safe-listening.pdf).
 
 ## Troubleshooting
+
+<details><summary>My recording is silent or the download failed.</summary>
+
+Look for **Muted** on the nature row and check whether another layer is in Solo. Tap a speaker to restore the previous volume. If your network blocks GitHub, transfer the complete ZIP from another device and use **Import ZIP**. When you select a recording while stopped, press Play to hear it.
+</details>
+
 
 <details><summary>How can I tell Brown noise and Pine wind apart?</summary>
 
@@ -127,7 +151,8 @@ For your own release set `COVE_STORE` to an absolute path to your keystore with 
 |---|---|
 | Home, Coast, Glyph and Level | Responsive controls, accessible labels and hand-drawn scenery |
 | Mix and Sound | Saved session settings and the stereo signal generators |
-| Player | Foreground service, Android media session, file playback and timer |
+| Player | Foreground service, separate nature and song decoders, media session and timer |
+| Field and Nature | Catalogue, integrity checks, offline storage, import and picker |
 | Panel and Toggle | Quick Settings and the optional launcher action |
 | Updates and UpdateResult | GitHub release checks and Android installation |
 | tests | Standalone audio tests and a fresh-emulator smoke test |
@@ -135,10 +160,10 @@ For your own release set `COVE_STORE` to an absolute path to your keystore with 
 
 ## Compatibility
 
-Android 10+ (API 29). Targets Android 15 (API 35). Android 15 emulator checks covered phone and tablet layouts, touch playback and pause, the foreground media session, and keyboard resume after Tab. The mixer test raises Pine wind with Brown muted, changes the muted colour to White, restores the previous level and changes colour in Solo. Automated sample tests check exact silence and compare the muted mix with a separate wind-only generator. The engine fades a muted layer to zero over 8 ms. Device and Bluetooth buffers add latency. Samsung One UI, DeX, real headphones and third-party player behaviour need physical-device testing. Synthesis runs continuously during playback. Sound and battery use vary by device. No clinical or hearing calibration is implied.
+Android 10+ (API 29). Targets Android 15 (API 35). Android 15 emulator checks covered phone and tablet layouts, touch playback and pause, the foreground media session, and keyboard resume after Tab. The mixer test raises Pine wind with Brown muted, changes the muted colour to White, restores the previous level and changes colour in Solo. Automated sample tests check exact silence and compare the muted mix with a separate wind-only generator. The engine fades a muted layer to zero over 8 ms. Device and Bluetooth buffers add latency. The Android debug test imports two recordings, uses one as a stand-in for a local song, checks both decoders and verifies mute and Solo while coloured noise is active. Samsung One UI, DeX, real headphones and third-party player behaviour need physical-device testing. Synthesis runs continuously during playback. Sound and battery use vary by device. No clinical or hearing calibration is implied.
 
 ## Licence
 
-[MIT](LICENSE) © intensivefootcream
+Code and artwork are [MIT](LICENSE) © intensivefootcream. Field recordings are [CC0](docs/nature/v1/README.md).
 
 <img src="docs/images/icon-128.png" width="48" alt="Cove sunrise">
