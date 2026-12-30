@@ -42,7 +42,7 @@ final class Mix {
     Mix(String json){
         try{
             JSONObject o=new JSONObject(json);
-            color=o.getInt("c");scene=o.getInt("s");base=o.getInt("b");nature=o.getInt("n");
+            color=o.getInt("c");scene=o.getInt("s");if(scene<0||scene>=6+Field.items.length)scene=5;base=o.getInt("b");nature=o.getInt("n");
             music=o.getInt("m");minutes=o.getInt("t");uri=o.getString("u");song=o.getString("f");
             lastBase=o.optInt("lb",44);lastNature=o.optInt("ln",34);lastMusic=o.optInt("lm",25);
             solo=o.optInt("solo",-1);title=o.getString("title");alongside=o.optBoolean("also");
@@ -57,10 +57,13 @@ final class Mix {
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("cove",0);}
     static Mix load(Context c){return new Mix(prefs(c).getString("mix","{}"));}
     void save(Context c){prefs(c).edit().putString("mix",toString()).apply();}
+    Field recording(){return Field.from(scene);}
+    String natureName(){return recording()!=null?recording().name:Sound.places[scene];}
+    int landscape(){return recording()!=null?recording().art:scene;}
     boolean audible(){return output(0)+output(1)+output(2)>0;}
     String summary(){
         String s=output(0)>0?Sound.colors[color]+" noise":"";
-        if(output(1)>0)s+=(s.isEmpty()?"":"  ·  ")+Sound.places[scene];
+        if(output(1)>0)s+=(s.isEmpty()?"":"  ·  ")+natureName();
         if(output(2)>0)s+=(s.isEmpty()?"":"  ·  ")+"Music";
         if(solo!=-1&&!s.isEmpty())return s+" only";
         return s.isEmpty()?"All layers muted":s;

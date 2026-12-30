@@ -13,6 +13,9 @@ for setting in window_animation_scale transition_animation_scale animator_durati
 adb shell wm size
 adb shell wm density
 adb install --no-incremental -r "$1"
+zip -0jq /tmp/fields.zip docs/nature/v1/01-*.ogg docs/nature/v1/03-*.ogg
+adb shell run-as "$pkg" mkdir -p files
+adb shell -T "run-as $pkg sh -c 'cat > files/fields.zip'" < /tmp/fields.zip
 python3 tests/touch.py
 adb shell pm clear "$pkg"
 adb shell am start -W -n "$pkg/.Home"

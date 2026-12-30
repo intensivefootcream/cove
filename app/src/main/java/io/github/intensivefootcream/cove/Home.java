@@ -20,6 +20,7 @@ import static android.view.ViewGroup.LayoutParams.*;
 public final class Home extends Activity {
     SharedPreferences prefs;
     Mix m;
+    Nature library;
     Updates updates;
     final ExecutorService pool=Executors.newSingleThreadExecutor();
     final Handler timer=new Handler(Looper.getMainLooper());
@@ -49,7 +50,7 @@ public final class Home extends Activity {
     protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putBoolean("quiet",quiet);}
     protected void onResume(){super.onResume();Mix saved=Mix.load(this);if(!saved.toString().equals(m.toString())){m=saved;redraw();}pulse.run();updates.onOpen();}
     protected void onPause(){timer.removeCallbacks(pulse);timer.removeCallbacks(stopSilent);stopSilent.run();super.onPause();}
-    protected void onDestroy(){pool.shutdownNow();super.onDestroy();}
+    protected void onDestroy(){if(library!=null)library.dialog.dismiss();pool.shutdownNow();super.onDestroy();}
     public void onBackPressed(){if(quiet){quiet=false;redraw();}else super.onBackPressed();}
     public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getKeyCode()==KeyEvent.KEYCODE_SPACE&&e.hasNoModifiers()){
@@ -146,7 +147,7 @@ public final class Home extends Activity {
         full(right,head);gap(right,wide?14:8);
         layer(right,0,Sound.colors[m.color]+" noise","noise",peach,m.color!=8,this::noise);
         String[] scenes={"nature","water","pine","fire","water","nature"};
-        layer(right,1,m.scene==5?"Add nature":Sound.places[m.scene],scenes[m.scene],accent,m.scene!=5,this::nature);
+        layer(right,1,m.scene==5?"Add nature":m.natureName(),scenes[m.landscape()],accent,m.scene!=5,this::nature);
         layer(right,2,m.alongside?"Other music app":m.uri.isEmpty()?"Add music":m.song,"music",lilac,!m.uri.isEmpty(),this::songs);
         if(wide){
             TextView hint=label("Solo plays one layer. Tap again to hear the mix.",14,sub,false);
@@ -156,7 +157,7 @@ public final class Home extends Activity {
     }
     void hero(LinearLayout parent){
         FrameLayout hero=new FrameLayout(this);hero.setBackground(shape(0xff152337,28));hero.setClipToOutline(true);
-        int variant=m.scene==1?1:m.scene==2||m.scene==4?2:0;
+        int art=m.landscape();int variant=art==1?1:art==2||art==4?2:0;
         hero.addView(new Coast(this,variant),new FrameLayout.LayoutParams(-1,-1));
         LinearLayout inside=box(false);pad(inside,wide?28:small?14:20,wide?27:18);hero.addView(inside,new FrameLayout.LayoutParams(-1,-1));
         status=label("READY",11,MINT,true);overline(status);full(inside,status);gap(inside,6);
@@ -207,7 +208,14 @@ public final class Home extends Activity {
         if(on){
             // Keep the chevron next to the name while letting long song titles shrink.
             LinearLayout text=box(true);text.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-            add(text,t,0,48,1);add(text,new Glyph(this,"down",sub),32,36,0);
+            if(id==1){
+                LinearLayout caption=box(false);
+                full(caption,t);gap(caption,2);
+                TextView hint=label(m.recording()==null?"Nature library":"Field recording",12,accent,false);
+                single(hint);full(caption,hint);
+                add(text,caption,0,-2,1);
+            }else add(text,t,0,48,1);
+            add(text,new Glyph(this,"down",sub),32,36,0);
             t.setMaxWidth(dp(wide?188:132));
             add(choose,text,-2,-2,0);
         }else{
@@ -289,11 +297,10 @@ public final class Home extends Activity {
         custom();apply(false);
         if(i!=8&&m.output(0)==0)toast(Sound.colors[i]+" is muted. Tap its speaker to listen.");
     });}
-    void nature(){list("Nature",Sound.places,Sound.details,m.scene,i->{
-        m.scene=i;if(i==5&&m.solo==1)m.solo=-1;
-        custom();apply(false);
-        if(i!=5&&m.output(1)==0)toast("Nature is muted. Tap its speaker to listen.");
-    });}
+    void nature(){
+        if(library!=null)library.dialog.dismiss();
+        library=new Nature(this);library.show();
+    }
     void custom(){m.title="My mix";}
     void duration(){
         int[] values={5,15,25,45,60,90,0,-1};int selected=-1;
@@ -350,6 +357,11 @@ public final class Home extends Activity {
                     prefs.edit().remove(keys.get(j)).apply();cleanGrants();}).setNegativeButton("Cancel",null).show());
                 return;
             }
+            Field clip=items.get(i).recording();
+            if(clip!=null&&!clip.ready(this)){
+                toast("Download "+clip.name+" first, then reopen this mix.");
+                nature();return;
+            }
             if(!items.get(i).uri.equals(m.uri))Player.position=0;
             m=items.get(i);apply(true);cleanGrants();
         });
@@ -373,6 +385,9 @@ public final class Home extends Activity {
     }
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==43&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            nature();library.fetch(-1,data.getData());return;
+        }
         if(request!=42||result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();String name="Your music";
         try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
@@ -385,7 +400,7 @@ public final class Home extends Activity {
     void guide(){
         list("Sound guide",new String[]{"Try five minutes","Explore noise colours","Try nature","Less on screen","Focus and ADHD","Listening comfort"},
             new String[]{"Start Rainy desk and write one small action. Try five minutes. Tap a speaker to mute or restore a layer. Solo isolates a sound. Exit restores the mix. Changing colour keeps a muted layer silent.",
-            "Compare nine textures, from deep brown to silence. Select one to use it.","Five continuously generated soundscapes. Select one to change the nature layer.",
+            "Compare nine textures, from deep brown to silence. Select one to use it.","Choose a field recording or a generated sound. Tap a download size to save that sound for offline use. Your music layer stays free.",
             "Use Focus view or the corners icon at the top to hide settings, sliders and countdown. Space toggles playback in DeX.",
             "A review found small task benefits from white or pink noise in some young people with ADHD. No brown noise studies qualified. Use what works for you. Tap for the research.",
             "Start with low device volume and take breaks. Slider percentages show mix levels, not sound pressure at your ears. Tap for WHO guidance."},-1,i->{
@@ -407,7 +422,7 @@ public final class Home extends Activity {
                     .setNegativeButton("Close",null).show();break;
                 case 3:updates.choose();break;
                 case 4:updates.check(true);break;
-                case 5:dialog("Cove "+updates.current).setMessage("Mixes and your next step stay on this device. No account or tracking. Cove reads only the audio files you select. Optional update checks contact GitHub.\n\nSpace plays or pauses. Esc leaves focus view. Pause keeps your place while Cove stays in memory. End resets the session.")
+                case 5:dialog("Cove "+updates.current).setMessage("Mixes and your next step stay on this device. No account or tracking. Cove reads only the audio files you select. Optional update checks and recording downloads contact GitHub. Import a Cove ZIP for offline setup.\n\nSpace plays or pauses. Esc leaves focus view. Pause keeps your place while Cove stays in memory. End resets the session.")
                     .setPositiveButton("Close",null).setNeutralButton("Source",(a,b)->open("https://github.com/intensivefootcream/cove")).show();
             }
         });

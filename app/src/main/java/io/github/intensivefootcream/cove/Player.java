@@ -20,7 +20,7 @@ public final class Player extends Service {
     }
     static void send(Context c,String action){
         if(active()){live.command(action);return;}
-        if("stop".equals(action)){rest=-1;position=0;return;}
+        if("stop".equals(action)){rest=-1;position=0;pausedField=null;return;}
         if(!"toggle".equals(action)&&!"play".equals(action))return;
         if(!Mix.load(c).audible()){say(c,"Turn up a sound or choose a song in Cove");return;}
         try{c.startForegroundService(new Intent(c,Player.class).setAction("play"));}
@@ -29,17 +29,18 @@ public final class Player extends Service {
     static void say(Context c,String text){Toast.makeText(c,text,Toast.LENGTH_SHORT).show();}
     static void edit(Mix m,boolean reset){
         if(reset)rest=-1;
+        if(reset||m.recording()!=pausedField)pausedField=null;
         if(active()){
             boolean changed=live.mix.alongside!=m.alongside;
             live.setMix(m);
             if(reset)live.setEnd(m.minutes*60000L);
             if(changed&&!live.focus())return;
-            live.music();live.publish();
+            live.nature();if(live.running)live.music();live.publish();
         }
     }
     void setMix(Mix m){
         mix=new Mix(m);
-        if(ready){float g=gain()*mix.output(2)*.006f;mp.setVolume(g,g);}
+        volumes();
     }
     static void adjust(Mix m){
         if(!active())return;
@@ -88,7 +89,8 @@ public final class Player extends Service {
         publish();
         if(!focus())return START_NOT_STICKY;
         if(!wake.isHeld())wake.acquire();
-        music();
+        nature();if(running)music();
+        if(!running)return START_NOT_STICKY;
         int token=++generation;
         new Thread(()->render(token),"Cove stereo").start();
         h.post(tick);
@@ -129,6 +131,62 @@ public final class Player extends Service {
         startForeground(61,b.build());
         Panel.refresh();
     }
+    // Field recordings have their own decoder. A song can play at the same time.
+    MediaPlayer fieldPlayer;
+    Field current;
+    boolean fieldReady;
+    float fieldGain;
+    static Field pausedField;
+    static int fieldPosition;
+    long fieldStarted;
+    void releaseField(){
+        fieldReady=false;fieldGain=0;current=null;
+        if(fieldPlayer!=null){fieldPlayer.release();fieldPlayer=null;}
+    }
+    void fieldError(){
+        releaseField();
+        say(this,"Recording unavailable. Select it in Nature library to download it again.");
+        end(true);
+    }
+    void volumes(){
+        float fade=gain();
+        if(ready&&loaded.equals(mix.uri)){
+            float g=fade*mix.output(2)*.006f;mp.setVolume(g,g);
+        }
+        if(fieldReady&&current==mix.recording()){
+            float rise=Math.min(1,(SystemClock.elapsedRealtime()-fieldStarted)/360f);
+            fieldGain=fade*rise*mix.output(1)*.0095f;
+            fieldPlayer.setVolume(fieldGain,fieldGain);
+        }
+    }
+    void nature(){
+        Field f=mix.recording();
+        if(current==f)return;
+        releaseField();
+        if(f==null)return;
+        current=f;
+        final int seek=pausedField==f?fieldPosition:0;
+        pausedField=null;fieldPosition=0;
+        try{
+            if(!f.ready(this))throw new java.io.IOException();
+            MediaPlayer player=new MediaPlayer();fieldPlayer=player;
+            player.setAudioAttributes(attrs);
+            try(java.io.FileInputStream input=new java.io.FileInputStream(f.file(this))){
+                player.setDataSource(input.getFD());
+            }
+            player.setLooping(true);player.setVolume(0,0);
+            player.setOnErrorListener((p,a,b)->{if(p==fieldPlayer)fieldError();return true;});
+            player.setOnPreparedListener(p->{
+                if(p!=fieldPlayer||!running)return;
+                try{
+                    if(seek>0)p.seekTo(seek);
+                    fieldStarted=SystemClock.elapsedRealtime();fieldReady=true;
+                    p.start();volumes();
+                }catch(Exception e){fieldError();}
+            });
+            player.prepareAsync();
+        }catch(Exception e){fieldError();}
+    }
     void releaseSong(){if(mp!=null){mp.release();mp=null;}ready=false;}
     void broken(){
         releaseSong();say(this,"Can’t play this file. Pick another local audio file.");
@@ -158,8 +216,8 @@ public final class Player extends Service {
         public void run(){
             if(!running)return;
             if(until!=0&&SystemClock.elapsedRealtime()>=until){end(false);return;}
-            if(ready){float g=gain()*mix.output(2)*.006f;mp.setVolume(g,g);}
-            h.postDelayed(this,ready?70:250);
+            volumes();
+            h.postDelayed(this,ready||fieldPlayer!=null?60:250);
         }
     };
     void render(int token){
@@ -175,8 +233,10 @@ public final class Player extends Service {
             track.play();
             while(running&&generation==token){
                 Mix m=mix;float g=gain()*.01f;
-                l.levels(m.color,m.scene,m.output(0)*g,m.output(1)*g,time);
-                r.levels(m.color,m.scene,m.output(0)*g,m.output(1)*g,time);
+                int generated=m.scene<5?m.scene:5;
+                float nature=generated==5?0:m.output(1)*g;
+                l.levels(m.color,generated,m.output(0)*g,nature,time);
+                r.levels(m.color,generated,m.output(0)*g,nature,time);
                 for(int i=0;i<wave.length;){
                     float a=l.next(),b=r.next();
                     wave[i++]=Sound.pcm(.79f*a+.31f*b);wave[i++]=Sound.pcm(.79f*b+.31f*a);
@@ -197,6 +257,9 @@ public final class Player extends Service {
         if(!running)return;
         rest=pause?remaining():-1;position=0;
         if(ready&&pause)try{position=mp.getCurrentPosition();}catch(Exception ignored){}
+        pausedField=pause?current:null;fieldPosition=0;
+        if(fieldReady&&pause)try{fieldPosition=fieldPlayer.getCurrentPosition();}catch(Exception ignored){}
+        releaseField();
         running=false;generation++;
         h.removeCallbacks(tick);releaseSong();loaded="";
         if(wake.isHeld())wake.release();
