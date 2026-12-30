@@ -10,8 +10,8 @@ adb shell wm dismiss-keyguard
 adb shell input keyevent 82
 adb shell settings put system screen_off_timeout 1800000
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$setting" 0; done
-adb shell wm size 800x1600
-adb shell wm density 320
+adb shell wm size
+adb shell wm density
 adb install --no-incremental -r "$1"
 adb shell am start -W -n "$pkg/.Home"
 sleep 7
@@ -37,6 +37,8 @@ sleep 3
 adb shell dumpsys activity services "$pkg" > captures/keyboard.txt
 grep -q isForeground=true captures/keyboard.txt
 adb shell pm clear "$pkg"
+python3 tests/touch.py
+adb shell pm clear "$pkg"
 adb shell am force-stop "$pkg"
 adb shell wm size 1280x800
 sleep 3
@@ -47,8 +49,3 @@ sleep 6
 timeout 15 adb shell screencap -p /data/local/tmp/tablet.png
 adb pull /data/local/tmp/tablet.png captures/tablet.png
 adb shell pidof "$pkg"
-adb shell am force-stop "$pkg"
-adb shell wm size 800x1600
-adb shell wm density 320
-sleep 4
-python3 tests/touch.py
