@@ -8,7 +8,7 @@
 <a href="https://github.com/intensivefootcream/cove/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/cove/actions/workflows/android.yml/badge.svg"></a>
 </p>
 
-**Start your favourite mix with one tap, write down one small step and hide the controls.**
+**Pick a sound, name the next small step and put the screen away.**
 
 ## The problem
 
@@ -20,7 +20,7 @@ Tap Play to start with pink noise and a little rain. Tap **Country rain** to exp
 
 ```mermaid
 flowchart TD
-    A["Play in Cove, Quick Settings or Aster"] --> B["Recall the last mix"]
+    A["Play in Cove, a widget, Quick Settings or Aster"] --> B["Recall the last mix"]
     B --> C["Generate coloured noise"]
     B --> N["Crossfade a field recording"]
     N --> E
@@ -71,6 +71,22 @@ Tap the time beside Play to pick a session. Selecting another timer starts a fre
 
 The boat sails to the lighthouse during focus and returns during a break. Open focus makes one crossing per hour. The sound drops to a quarter of its usual gain on breaks and fades up for the next round. Tap the time during a cycle to skip ahead. The last break ends the session. Turn off **Gentle motion** for still scenery or enter **Focus view** to hide both boat and timer.
 
+## Keep your place
+
+| Panorama and Mini | Choose your sound |
+|---|---|
+| <img src="docs/images/widgets.png" width="325" alt="Cove widget controls in the in-app widget preview"> | <img src="docs/images/colors.png" width="325" alt="Noise colour picker with individual colours and listening notes"> |
+| Interactive preview in Cove on Android 15. Widget placement depends on your launcher. | The name, slider and percentage share a colour. Labels also show the level and mute state. |
+
+1. Open **Settings → Widgets** to try both layouts. Tap **Add Panorama to Home** or **Add Mini**, or use the Home screen widget picker.
+2. **Mini** shows the time and Play or Pause. **Panorama** adds a stepped sailboat, mix name, Next mix and End. On wider layouts, **+5** extends the current phase. The system updates the clock. The boat updates about every 30 seconds during playback.
+3. Save two mixes with noise or nature to create a rotation. Next mix changes only the sound layers and keeps the timer and music. It skips missing downloads and song-only mixes. With fewer than two saved options it also offers Rainy desk and Rain study.
+4. Choose a black background or hide mix names in **Settings → Widgets**. Your task and song filename stay out of these controls. Cover art may still suggest the recording.
+
+**Lock screen.** Try the lock screen widget picker on compatible devices. On Galaxy devices with [Good Lock / LockStar](https://galaxystore.samsung.com/detail/com.samsung.systemui.lockstar), check its app widget options. For the [Galaxy Tab S11 Ultra](https://www.samsung.com/us/support/answer/ANS10007364/), enable **Settings → Lock screen → Now bar → Media player**. Start playback, then lock the screen. The system chooses the visible buttons and may require unlocking. Now Bar uses the media session and has its own layout.
+
+**Timer chime.** A soft tap marks automatic phase changes and completion. Choose **Settings → Timer chime → Off**, **Whisper** (default) or **Soft**. Selecting a sound plays a preview using media volume. Manual skips are silent.
+
 ## Screenshots
 
 | Choose a soundscape | Set a timer |
@@ -110,7 +126,7 @@ Already have Cove? Choose **Settings → Check now** or install the APK over the
 | Internet | Download selected recordings and check or install updates from GitHub over HTTPS | Optional |
 | Request package installs and update without user action | Let the Android installer handle a verified Cove update | Optional, subject to Android approval |
 
-No account, tracking, adverts, microphone, contacts, location or broad storage access. Mixes, the task and selected file references live in private app storage. Android backup is disabled. Choose a local file for offline music. A cloud file provider may use its own connection. Opening external links uses your browser.
+No account, tracking, adverts, microphone, contacts, location or broad storage access. Paused sessions, mixes, the task and selected file references live in private app storage. Android backup is disabled. Choose a local file for offline music. A cloud file provider may use its own connection. Opening external links uses your browser.
 
 Recordings download from raw.githubusercontent.com when selected. GitHub receives the request and your IP address. Imported recordings stay in private app storage. Cove uses no account and never uploads your song or ZIP.
 
@@ -118,15 +134,20 @@ Update checks are off by default. Choose **Settings → Automatic updates** for 
 
 ## Using Cove
 
-- **Mixer** — tap a layer name to see choices and explanations. Drag the wave to set volume. The wave shows the level you selected. Tap the speaker to mute or restore the previous volume. Changing a muted layer’s sound keeps it muted. Black silences the noise generator. Green and grey are interpretations. Velvet produces sparse soft impulses.
+- **Mixer** — tap a layer name to see choices and explanations. Drag the circular grip or tap the ribbon to change volume. Its filled section shows the selected gain. Tap the speaker to mute or restore the previous volume. Changing a muted layer’s sound keeps it muted. Black silences the noise generator. Green and grey are interpretations. Velvet produces sparse soft impulses.
 - **Solo** — hear one Cove layer at a time. Tap **Exit** to return to the mix. You can listen to a muted sound in Solo and it will return to mute on exit. Music from a separate app stays under that app’s control.
 - **Music** — pick one supported file to loop it. Or choose **Play alongside another app**, then start your music elsewhere. The other app controls its own volume and keeps playing when Cove’s timer ends. In this mode Cove skips audio focus requests, so interruption behaviour can vary.
-- **Session** — tap the time to set up a session. While playing, **+5** extends the timer. **Pause** preserves your place while the process remains in memory. **End** resets the session. Loading a preset starts its duration afresh if already playing.
+- **Session** — tap the time to set up a session. While playing, **+5** extends the timer. **Pause** saves the phase, time and playback positions locally. Cove releases the audio hardware and wake lock. Paused media controls stay available for up to ten minutes while Android keeps the service alive. After that, resume from a widget or the app. **End** resets the session. Loading a preset starts its duration afresh if already playing.
 - **Quick access** — use the panel tile, the system media controls or Space with the app in keyboard mode. Headphone disconnection pauses on Android’s noisy-output event. If Space moves focus without playing, press Tab first or use the on-screen button. Esc leaves focus view in DeX.
 - **Aster** — long-press the main Cove icon for **Play / Pause** on supported launchers. For a direct Aster alias, turn on **Settings → Aster launcher icon**. This optional second icon belongs to the same app. Hide it in the same menu. Reopen [Aster](https://github.com/intensivefootcream/aster), search for **Cove Toggle**, long-press the result and select **Set alias**. Enter `focus`. Type `focus` and press Enter to play or pause. Any launcher can call this optional action. It cannot change your mix or read your task.
 - **Listening comfort** — levels are relative gains. They cannot measure the sound pressure at your ears. Keep device volume modest and take breaks. See [WHO safe listening advice](https://cdn.who.int/media/docs/default-source/ncds/tips-for-safe-listening.pdf).
 
 ## Troubleshooting
+
+<details><summary>My lock screen has no Cove widget.</summary>
+
+Check whether the device supports adding third-party widgets to the lock screen. If it only offers system widgets, try LockStar on supported Galaxy devices, use the media player while listening or add the Cove Quick Settings tile. A widget may be available on Home only.
+</details>
 
 <details><summary>My recording is silent or the download failed.</summary>
 
@@ -180,23 +201,26 @@ For your own release set `COVE_STORE` to an absolute path to your keystore with 
 | Player, Cross and Session | Foreground service, overlapping nature decoders, separate song, media session and focus timing |
 | Field and Nature | Catalogue, integrity checks, offline storage, import and picker |
 | Panel, Shortcut and Toggle | Quick Settings and the optional launcher action |
+| Harbor, Mini and WidgetSheet | Live Android widgets, privacy options and interactive preview |
+| Chime | Locally generated, volume-limited timer cue |
 | Updates and UpdateResult | GitHub release checks and Android installation |
 | tests | Standalone audio tests and a fresh-emulator smoke test |
 | app/src/debug | Instrumentation to exercise controls and check the active player against saved levels. Excluded from the release |
 
 ## Compatibility
 
-Android 10+ (API 29). Targets Android 15 (API 35). The APK includes Country rain, which accounts for about 1.41 MB of the 1.49 MB download.
+Android 10+ (API 29). Targets Android 15 (API 35). The APK includes Country rain, which accounts for about 1.41 MB of the 1.51 MB download.
 
 | Check | Coverage |
 |---|---|
 | Android 15 emulator | Phone and tablet layouts, light and AMOLED themes, play, pause, foreground media service and keyboard resume |
+| Widgets | Exercise both interactive layouts in Cove, extend a session, cycle mixes, check privacy and resume a paused round |
 | Mixer | Raise High pines with Brown muted, switch to White while muted, restore the previous volume and switch colours in Solo |
 | Playback | Import three catalogue entries, use a recording as a local song, verify that both nature players overlap and hand off while noise and the song play |
 | Timing | Test a Pomodoro break and the next focus round on Android. Run accelerated clock checks for the final long break, open sessions, extensions and paused time |
 | Signal | Verify digital silence after the 8 ms noise ramp, switches across all eight active colours and the equal-power fade curve |
 
-The emulator checks player state and levels. Listening with headphones and testing Samsung One UI, DeX, Bluetooth latency and other music apps still need physical devices. Sound and battery use vary by device. No clinical or hearing calibration is implied.
+The emulator checks player state, gain and the same RemoteViews used by the widget preview. The screenshots are from inside Cove. Listening with headphones and testing physical lock screens, Samsung Now Bar and LockStar, DeX, Bluetooth latency and other music apps still need physical devices. Sound and battery use vary by device. No clinical or hearing calibration is implied.
 
 ## Licence
 
