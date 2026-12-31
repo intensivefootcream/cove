@@ -35,7 +35,7 @@ public final class Home extends Activity {
     final String[] looks={"Dusk","AMOLED black","Daylight","Use device theme"};
     public void onCreate(Bundle b){
         super.onCreate(b);
-        prefs=Mix.prefs(this);m=Mix.load(this);updates=new Updates(this);
+        Player.recall(this);prefs=Mix.prefs(this);m=Mix.load(this);updates=new Updates(this);
         quiet=b!=null&&b.getBoolean("quiet");
         if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
         root=new FrameLayout(this);
@@ -85,7 +85,7 @@ public final class Home extends Activity {
     }
     TextView label(String t,int size,int color,boolean bold){
         TextView v=new TextView(this);v.setText(t);v.setTextSize(size);v.setTextColor(color);v.setGravity(Gravity.CENTER_VERTICAL);
-        v.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",0));v.setIncludeFontPadding(false);return v;
+        v.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",0));v.setIncludeFontPadding(false);v.setLineSpacing(dp(2),1.04f);return v;
     }
     TextView button(String t,int ink,int fill,Runnable r){
         TextView v=label(t,15,ink,true);tap(v,fill,32,r);v.setGravity(Gravity.CENTER);pad(v,7,7);return v;
@@ -99,6 +99,12 @@ public final class Home extends Activity {
     final Runnable stopSilent=()->{if(!m.audible()&&Player.active())Player.send(this,"pause");};
     int tint(int colour){return (colour&0x00ffffff)|0x1c000000;}
     boolean small,compact;
+    CharSequence summary(){
+        SpannableString result=new SpannableString(m.summary());
+        if(m.output(0)>0)result.setSpan(new android.text.style.ForegroundColorSpan(Level.colour(false,m.color)),0,
+            Sound.colors[m.color].length()+" noise".length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return result;
+    }
     void redraw(){
         int mode=prefs.getInt("look",0);
         boolean light=mode==2||mode==3&&(getResources().getConfiguration().uiMode&48)==16;
@@ -122,7 +128,7 @@ public final class Home extends Activity {
         scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
         if(old>0&&!quiet)scroll.post(()->scroll.scrollTo(0,old));
         LinearLayout top=box(true);
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.cove);add(top,logo,40,40,0);gap(top,10);
+        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.cove);add(top,logo,40,40,0);gap(top,12);
         TextView brand=label("Cove",28,fg,true);brand.setLetterSpacing(-.04f);add(top,brand,0,52,1);
         if(wide)add(top,button("Focus view",accent,tint(accent),()->{quiet=true;redraw();}),112,48,0);
         else add(top,icon("focus",quiet?"Show mixer":"Hide mixer and timer",quiet?accent:sub,()->{quiet=!quiet;redraw();}),48,48,0);
@@ -131,11 +137,11 @@ public final class Home extends Activity {
             add(top,icon("info","Sound guide",sub,this::guide),48,48,0);
             add(top,icon("settings","Settings",sub,this::settings),48,48,0);
         }
-        full(page,top);gap(page,wide?22:compact?8:12);
+        full(page,top);gap(page,wide?20:compact?8:14);
         LinearLayout body=box(wide);full(page,body);body.setGravity(Gravity.TOP);
         LinearLayout left=box(false);
         if(wide)add(body,left,0,-2,1.08f);else full(body,left);
-        hero(left);gap(left,wide?14:compact?7:10);
+        hero(left);gap(left,wide?16:compact?8:12);
         LinearLayout task=box(true);tap(task,card,18,this::task);pad(task,7,wide?9:4);
         add(task,new Glyph(this,"task",accent),44,44,0);
         String note=prefs.getString("task","");
@@ -144,13 +150,13 @@ public final class Home extends Activity {
         add(task,prompt,0,-2,1);add(task,new Glyph(this,note.isEmpty()?"plus":"arrow",sub),42,44,0);full(left,task);
         if(quiet){gap(left,14);full(left,button("Show mixer",accent,0,()->{quiet=false;redraw();}));sync();return;}
         LinearLayout right=box(false);
-        if(wide){gap(body,26);add(body,right,0,-2,1);}else{gap(body,compact?4:8);full(body,right);}
+        if(wide){gap(body,24);add(body,right,0,-2,1);}else{gap(body,compact?4:10);full(body,right);}
         LinearLayout head=box(true);
         add(head,label("Mixer",wide?25:22,fg,true),0,52,1);
         add(head,button("Mixes",accent,tint(accent),this::presets),80,48,0);
         gap(head,4);add(head,icon("save","Save this mix",accent,this::save),48,48,0);
-        full(right,head);gap(right,wide?14:compact?5:8);
-        layer(right,0,Sound.colors[m.color]+" noise","noise",peach,m.color!=8,this::noise);
+        full(right,head);gap(right,wide?12:compact?4:8);
+        layer(right,0,Sound.colors[m.color]+" noise","noise",Level.colour(light,m.color),m.color!=8,this::noise);
         String[] scenes={"nature","water","pine","fire","water","nature"};
         layer(right,1,m.scene==5?"Add nature":m.natureName(),scenes[m.landscape()],accent,m.scene!=5,this::nature);
         layer(right,2,m.alongside?"Other music app":m.uri.isEmpty()?"Add music":m.song,"music",lilac,!m.uri.isEmpty(),this::songs);
@@ -170,11 +176,11 @@ public final class Home extends Activity {
         titleView=label(m.title,wide?43:32,CREAM,false);titleView.setTypeface(Typeface.SERIF);single(titleView);
         titleView.setShadowLayer(7,0,2,0x65132042);full(inside,titleView);
         summaryView=label(m.summary(),wide?16:14,CREAM,true);summaryView.setShadowLayer(6,0,1,0xef112239);
-        single(summaryView);gap(inside,5);full(inside,summaryView);
+        summaryView.setText(summary());single(summaryView);gap(inside,6);full(inside,summaryView);
         add(inside,new Space(this),1,0,1);
         LinearLayout control=box(true);
         play=icon("play","Play",INK,this::toggle);tap(play,MINT,40,this::toggle);add(control,play,wide?74:60,wide?74:60,0);gap(control,10);
-        time=button("",CREAM,0xd0182a3c,this::duration);time.setContentDescription("Set session timer");time.setSingleLine();
+        time=button("",CREAM,0xd0182a3c,this::duration);time.setFontFeatureSettings("tnum");time.setContentDescription("Set session timer");time.setSingleLine();
         time.setAutoSizeTextTypeUniformWithConfiguration(11,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);add(control,time,wide?121:0,50,wide?0:1);
         extend=button("+5",CREAM,0xd0182a3c,()->{Player.send(this,"extend");sync();});
         extend.setContentDescription("Add five minutes");LinearLayout.LayoutParams more=lp(48,48,0);more.leftMargin=dp(5);control.addView(extend,more);
@@ -191,7 +197,15 @@ public final class Home extends Activity {
         }
         Player.send(this,"toggle");sync();
     }
-    final Runnable pulse=new Runnable(){public void run(){sync();timer.postDelayed(this,450);}};
+    int revision;
+    final Runnable pulse=new Runnable(){public void run(){
+        if(revision!=Harbor.revision){
+            revision=Harbor.revision;
+            Mix latest=Mix.load(Home.this);
+            if(!m.toString().equals(latest.toString())){m=latest;redraw();}
+        }
+        sync();timer.postDelayed(this,450);
+    }};
     void sync(){
         boolean playing=Player.active(),paused=!playing&&Player.rest>=0;
         long ms=Player.remaining();
@@ -219,49 +233,49 @@ public final class Home extends Activity {
     }
     final Runnable[] refresh=new Runnable[3];
     void layer(LinearLayout parent,int id,String name,String symbol,int color,boolean on,Runnable action){
-        LinearLayout pane=box(false);pane.setBackground(shape(card,22));pad(pane,small?8:12,wide?12:6);
+        LinearLayout pane=box(false);pane.setBackground(shape(card,22));pad(pane,small?8:wide?16:12,wide?12:compact?5:9);
         LinearLayout row=box(true);
         LinearLayout choose=box(true);tap(choose,0,14,action);
         Glyph art=new Glyph(this,symbol,color);art.setBackground(shape(tint(color),14));
         add(choose,art,40,40,0);gap(choose,small?7:11);
-        TextView t=label(name,wide?18:16,fg,true);single(t);
+        TextView t=label(name,wide?18:16,on?color:fg,true);single(t);
         if(on){
             // Keep the chevron next to the name while letting long song titles shrink.
             LinearLayout text=box(true);text.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-            if(id==1){
+            if(id!=2){
                 LinearLayout caption=box(false);
-                full(caption,t);gap(caption,2);
-                TextView hint=label(m.recording()==null?"Nature library":m.recording().ready(this)?"Field recording":"Tap to download",12,accent,false);
+                full(caption,t);gap(caption,3);
+                String[] textures={"Deep rumble","Warm wash","Even hiss","Leafy midrange","Soft contour","Bright mist","High shimmer","Gentle patter","Silence"};
+                TextView hint=label(id==0?textures[m.color]:m.recording()==null?"Nature library":m.recording().ready(this)?"Field recording":"Tap to download",12,sub,false);
                 single(hint);full(caption,hint);
                 add(text,caption,0,-2,1);
             }else add(text,t,0,48,1);
             add(text,new Glyph(this,"down",sub),32,36,0);
-            if(id!=1)t.setMaxWidth(dp(wide?188:132));
-            if(id==1)add(choose,text,0,48,1);
-            else add(choose,text,-2,-2,0);
+            add(choose,text,0,-2,1);
         }else{
             LinearLayout titles=box(false);full(titles,t);
             if(id==2&&wide){gap(titles,3);full(titles,label(m.alongside?"Control playback in your music app":"Choose a file or play alongside another app",13,sub,false));}
             add(choose,titles,0,-2,1);add(choose,new Glyph(this,m.alongside?"arrow":"plus",color),42,44,0);
         }
-        add(row,choose,0,on?48:wide?54:48,1);
+        add(row,choose,0,-2,1);
         full(pane,row);
         refresh[id]=null;
         if(on){
             TextView solo=button(m.solo==id?"Exit":"Solo",m.solo==id?card:color,m.solo==id?color:tint(color),()->{m.isolate(id);apply(false);});
             solo.setTextSize(14);solo.setContentDescription(m.solo==id?"Exit solo":"Solo "+name);
-            add(row,solo,small?52:62,48,0);
+            gap(row,4);add(row,solo,small?54:64,48,0);
             LinearLayout controls=box(true);
             Glyph speaker=icon("sound","Mute "+name,color,()->{m.toggleMute(id);custom();apply(false);});
             add(controls,speaker,48,48,0);
             Level slider=new Level(this,id,color,line,fg);
             slider.setContentDescription(name+" level");slider.setProgress(m.shown(id));add(controls,slider,0,48,1);
-            TextView pct=label("",14,color,true);pct.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
+            TextView pct=label("",14,color,true);pct.setFontFeatureSettings("tnum");pct.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
             add(controls,pct,58,48,0);gap(controls,4);
             refresh[id]=()->{
                 boolean silent=m.output(id)==0;
                 pct.setText(silent?m.level(id)==0?"Muted":"Off":m.shown(id)+"%");
                 pct.setTextColor(silent?sub:color);
+                if(Build.VERSION.SDK_INT>=30)slider.setStateDescription(pct.getText());
                 speaker.kind=silent?"mute":"sound";speaker.ink=silent?sub:color;speaker.invalidate();
                 speaker.setContentDescription((silent?"Unmute ":"Mute ")+name);speaker.setTooltipText(speaker.getContentDescription());
                 slider.silent=silent;slider.invalidate();
@@ -274,8 +288,8 @@ public final class Home extends Activity {
                     int old=m.solo;
                     m.setLevel(id,val);
                     if(val==0&&start>0)m.remember(id,start);
-                    custom();Player.adjust(m);m.save(Home.this);
-                    titleView.setText(m.title);summaryView.setText(m.summary());
+                    custom();m.save(Home.this);Player.adjust(Home.this,m);
+                    titleView.setText(m.title);summaryView.setText(summary());
                     for(Runnable r:refresh)if(r!=null)r.run();
                     timer.removeCallbacks(stopSilent);
                     if(start<0&&!m.audible())timer.postDelayed(stopSilent,300);
@@ -288,22 +302,31 @@ public final class Home extends Activity {
                     if(previous!=m.solo)redraw();
                 }
             });
-            if(wide)gap(pane,6);full(pane,controls);
+            if(!compact)gap(pane,wide?8:4);full(pane,controls);
         }
-        full(parent,pane);gap(parent,wide?12:compact?6:9);
+        full(parent,pane);gap(parent,wide?14:compact?8:12);
     }
     AlertDialog.Builder dialog(String title){return new AlertDialog.Builder(this,bg==0xfff6f5f0?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle(title);}
     interface Choice{void pick(int i);}
     void list(String title,String[] names,String[] notes,int current,Choice action){
         Dialog d=new Dialog(this,android.R.style.Theme_Material_Dialog_NoActionBar);
-        ScrollView sc=new ScrollView(this);LinearLayout l=box(false);pad(l,14,14);sc.addView(l);sc.setBackground(shape(card,26));
+        ScrollView sc=new ScrollView(this);LinearLayout l=box(false);pad(l,16,16);sc.addView(l);sc.setBackground(shape(card,26));
         LinearLayout row=box(true);TextView header=label(title,23,fg,true);pad(header,10,6);add(row,header,0,-2,1);
-        add(row,button("Close",accent,0,d::dismiss),-2,-2,0);full(l,row);gap(l,8);
+        add(row,button("Close",accent,0,d::dismiss),-2,-2,0);full(l,row);gap(l,10);
         for(int i=0;i<names.length;i++){
             int n=i;LinearLayout item=box(false);boolean selected=i==current;
             tap(item,selected?0x2844ac93:0,16,()->{d.dismiss();action.pick(n);});pad(item,12,12);
-            full(item,label((selected?"✓   ":"")+names[i],17,selected?accent:fg,true));
-            if(notes!=null){gap(item,5);TextView detail=label(notes[i],14,sub,false);detail.setLineSpacing(dp(2),1);full(item,detail);}
+            int ink=names==Sound.colors?Level.colour(bg==0xfff6f5f0,i):selected?accent:fg;
+            LinearLayout heading=box(true);
+            if(names==Sound.colors){
+                View dot=new View(this);dot.setBackground(shape(i==2?Color.WHITE:i==8?Color.BLACK:ink,8));
+                GradientDrawable circle=(GradientDrawable)dot.getBackground();circle.setStroke(dp(1),ink);
+                add(heading,dot,15,15,0);gap(heading,10);
+            }
+            add(heading,label(names[i],17,ink,true),0,-2,1);
+            if(selected)add(heading,label("✓",18,ink,true),-2,-2,0);
+            full(item,heading);item.setSelected(selected);
+            if(notes!=null){gap(item,6);TextView detail=label(notes[i],14,sub,false);detail.setLineSpacing(dp(3),1.03f);full(item,detail);}
             full(l,item);
         }
         d.setContentView(sc);d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
@@ -311,7 +334,7 @@ public final class Home extends Activity {
     }
     void apply(boolean reset){
         stopSilent.run();
-        m.save(this);Player.edit(m,reset);redraw();
+        m.save(this);Player.edit(this,m,reset);redraw();
     }
     void noise(){list("Noise colour",Sound.colors,Sound.notes,m.color,i->{
         m.color=i;if(i==8&&m.solo==0)m.solo=-1;
@@ -328,7 +351,7 @@ public final class Home extends Activity {
     }
     void duration(){
         boolean skip=Player.active()&&Player.clock.cycles()&&!Player.clock.last();
-        ArrayList<String> names=new ArrayList<>(Arrays.asList("Pomodoro","Quick sprints","Deep work","Just start","Countdown","Open focus","Custom intervals"));
+        ArrayList<String> names=new ArrayList<>(Arrays.asList("Pomodoro","Quick sprints","Deep work","Just start","Countdown","Open focus","Custom intervals","Timer chime"));
         ArrayList<String> hints=new ArrayList<>(Arrays.asList(
             "25 min focus + 5 min rest, four rounds. The final break lasts 15 min.",
             "10 min focus + 2 min rest, three rounds.",
@@ -336,7 +359,7 @@ public final class Home extends Activity {
             "One 5-minute crossing. Stop or add five more.",
             "15, 25, 45, 60, 90 minutes or your own length.",
             "Count up without a deadline. One crossing per hour.",
-            "Choose focus time, break length and rounds. Cove plays more quietly during breaks."));
+            "Choose focus time, break length and rounds. Cove plays more quietly during breaks.","Choose or preview a quiet sound at each change."));
         int current=m.restMinutes>0?(m.timing().equals("Pomodoro")?0:m.minutes==10&&m.restMinutes==2&&m.rounds==3?1:
             m.minutes==50&&m.restMinutes==10&&m.rounds==2?2:6):m.minutes==5?3:m.minutes==0?5:4;
         if(skip){names.add(0,Player.clock.onBreak()?"Start next round":"Take a break now");hints.add(0,"Skip the rest of this phase.");current++;}
@@ -357,7 +380,8 @@ public final class Home extends Activity {
                         });
                     });break;
                 case 5:setTimer(0,0,1);break;
-                default:intervals();
+                case 6:intervals();break;
+                case 7:bells();break;
             }
         });
     }
@@ -400,7 +424,7 @@ public final class Home extends Activity {
             if(v.isEmpty())return;
             m.title=v.substring(0,Math.min(v.length(),18));
             String key="saved."+m.title;
-            Runnable save=()->{prefs.edit().putString(key,m.toString()).apply();apply(false);toast("Saved to Mixes");};
+            Runnable save=()->{prefs.edit().putString(key,m.toString()).apply();apply(false);toast("Saved to Mixes and widget rotation");};
             if(prefs.contains(key))dialog("Replace "+m.title+"?").setPositiveButton("Replace",(x,y)->save.run()).setNegativeButton("Cancel",(x,y)->m=Mix.load(this)).setOnCancelListener(x->m=Mix.load(this)).show();
             else save.run();
         });
@@ -468,15 +492,22 @@ public final class Home extends Activity {
             else open(i==4?"https://pubmed.ncbi.nlm.nih.gov/38428577/":"https://cdn.who.int/media/docs/default-source/ncds/tips-for-safe-listening.pdf");
         });
     }
+    void bells(){
+        list("Timer chime",new String[]{"Off","Whisper","Soft"},
+            new String[]{"Finish in silence.","A quiet ceramic tap. Select to preview.","The same short sound, a little louder. Uses media volume."},
+            prefs.getInt("bell",1),n->{prefs.edit().putInt("bell",n).apply();Chime.play(n);});
+    }
     void settings(){
         PackageManager pm=getPackageManager();ComponentName toggle=new ComponentName(this,Toggle.class);
         boolean enabled=pm.getComponentEnabledSetting(toggle)==PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-        list("Settings",new String[]{"Appearance","Add Quick Settings tile","Aster launcher icon","Automatic updates","Check now","About Cove","Gentle motion","Nature crossfade"},
-            new String[]{looks[prefs.getInt("look",0)],"Play or pause from your quick panel.",enabled?"On  ·  Cove Toggle":"Off  ·  Long-press Cove for Play / Pause.",
+        list("Settings",new String[]{"Widgets","Timer chime","Appearance","Add Quick Settings tile","Aster launcher icon","Automatic updates","Check now","About Cove","Gentle motion","Nature crossfade"},
+            new String[]{"Preview and add Panorama or Mini. Set lock screen privacy.",new String[]{"Off","Whisper","Soft"}[prefs.getInt("bell",1)]+"  ·  Preview the sound at the end of each interval.",looks[prefs.getInt("look",0)],"Play or pause from your quick panel.",enabled?"On  ·  Cove Toggle":"Off  ·  Long-press Cove for Play / Pause.",
             updates.modes[updates.mode()],"Version "+updates.current+"  ·  Check GitHub for a signed update.","Privacy, controls and source code",
             (prefs.getBoolean("motion",true)?"On":"Off")+"  ·  Birds, waves and a bobbing boat.",
             Player.cross(this)+" seconds  ·  Blend the end into the beginning."},-1,i->{
-            switch(i){
+            switch(i-2){
+                case -2:new WidgetSheet(this).show();break;
+                case -1:bells();break;
                 case 6:list("Gentle motion",new String[]{"On","Off"},new String[]{"Animate the coast during playback when Android allows motion.","Still scenery. The boat marks progress in steps."},prefs.getBoolean("motion",true)?0:1,n->{prefs.edit().putBoolean("motion",n==0).apply();redraw();});break;
                 case 7:crossfade();break;
                 case 0:list("Appearance",looks,null,prefs.getInt("look",0),j->{prefs.edit().putInt("look",j).apply();redraw();});break;
@@ -486,7 +517,7 @@ public final class Home extends Activity {
                     .setNegativeButton("Close",null).show();break;
                 case 3:updates.choose();break;
                 case 4:updates.check(true);break;
-                case 5:dialog("Cove "+updates.current).setMessage("Mixes and your next step stay on this device. No account or tracking. Cove reads only the audio files you select. Optional update checks and recording downloads contact GitHub. Import a Cove ZIP for offline setup.\n\nSpace plays or pauses. Esc leaves focus view. Pause keeps your place while Cove stays in memory. End resets the session.")
+                case 5:dialog("Cove "+updates.current).setMessage("Mixes and your next step stay on this device. No account or tracking. Cove reads only the audio files you select. Optional update checks and recording downloads contact GitHub. Import a Cove ZIP for offline setup.\n\nSpace plays or pauses. Esc leaves focus view. Pause saves your place on this device. End resets the session.")
                     .setPositiveButton("Close",null).setNeutralButton("Source",(a,b)->open("https://github.com/intensivefootcream/cove")).show();
             }
         });

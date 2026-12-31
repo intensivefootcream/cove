@@ -22,16 +22,49 @@ public final class Player extends Service {
     static long remaining(){
         return active()?(live.until==0?0:Math.max(1,live.until-SystemClock.elapsedRealtime())):rest;
     }
+    static void recall(Context c){
+        if(active()||rest>=0)return;
+        SharedPreferences p=Mix.prefs(c);
+        if(!p.contains("held"))return;
+        Mix a=Mix.load(c);
+        clock.start(a.minutes,a.restMinutes,a.rounds,SystemClock.elapsedRealtime());
+        clock.held=p.getLong("held",0);
+        clock.phase=p.getInt("phase",0);
+        clock.span=p.getLong("span",clock.length());clock.paused=true;
+        rest=clock.left(0);
+        position=p.getInt("songAt",0);fieldPosition=p.getInt("fieldAt",0);
+        pausedField=Field.from(p.getInt("heldScene",5));
+    }
+    static void checkpoint(Context c){
+        Mix.prefs(c).edit().putLong("held",clock.held).putInt("phase",clock.phase)
+            .putLong("span",clock.span).putInt("songAt",position).putInt("fieldAt",fieldPosition)
+            .putInt("heldScene",pausedField==null?5:6+java.util.Arrays.asList(Field.items).indexOf(pausedField)).apply();
+    }
+    static void forget(Context c){
+        Mix.prefs(c).edit().remove("held").remove("phase").remove("span").remove("songAt")
+            .remove("fieldAt").remove("heldScene").apply();
+    }
     static void send(Context c,String action){
+        recall(c);
         if(active()){live.command(action);return;}
-        if("stop".equals(action)){finished=false;rest=-1;position=0;pausedField=null;return;}
+        if("stop".equals(action)){
+            finished=false;rest=-1;position=0;pausedField=null;forget(c);
+            if(live!=null)live.dismiss();
+            else c.getSystemService(NotificationManager.class).cancel(61);
+            Panel.refresh();Harbor.refresh(c);return;
+        }
+        if("extend".equals(action)&&rest>0){
+            clock.extend();rest=clock.left(0);checkpoint(c);
+            if(live!=null)live.publish();else Harbor.refresh(c);return;
+        }
         if(!"toggle".equals(action)&&!"play".equals(action))return;
         if(!Mix.load(c).audible()){say(c,"Turn up a sound or choose a song in Cove");return;}
         try{c.startForegroundService(new Intent(c,Player.class).setAction("play"));}
         catch(RuntimeException e){say(c,"Open Cove to start playback");}
     }
     static void say(Context c,String text){Toast.makeText(c,text,Toast.LENGTH_SHORT).show();}
-    static void edit(Mix m,boolean reset){
+    static void edit(Context c,Mix m,boolean reset){
+        if(reset)forget(c);
         if(reset){rest=-1;finished=false;}
         if(reset||m.recording()!=pausedField)pausedField=null;
         if(active()){
@@ -40,14 +73,26 @@ public final class Player extends Service {
             if(reset)live.resetClock();
             if(changed&&!live.focus())return;
             live.nature();if(live.running)live.music();live.publish();
+        }else{
+            if(rest>=0)checkpoint(c);
+            if(live!=null){
+                if(reset)live.dismiss();
+                else if(rest>=0){live.mix=new Mix(m);live.publish();}
+            }
+            Harbor.refresh(c);
         }
     }
     void setMix(Mix m){
         mix=new Mix(m);
         volumes();
     }
-    static void adjust(Mix m){
-        if(!active())return;
+    static void adjust(Context c,Mix m){
+        if(!active()){
+            if(live!=null&&rest>=0&&!live.mix.summary().equals(m.summary())){
+                live.mix=new Mix(m);live.publish();
+            }
+            Harbor.refresh(c);return;
+        }
         boolean refresh=!live.mix.title.equals(m.title)||!live.mix.summary().equals(m.summary());
         live.setMix(m);
         if(live.current==null&&m.output(1)>0)live.nature();
@@ -77,8 +122,9 @@ public final class Player extends Service {
         session.setCallback(new MediaSession.Callback(){
             public void onPause(){end(true);}
             public void onPlay(){send(Player.this,"play");}
-            public void onStop(){end(false);}
-            public void onSkipToNext(){command("extend");}
+            public void onStop(){send(Player.this,"stop");}
+            public void onSkipToNext(){Harbor.cycle(Player.this);}
+            public void onCustomAction(String action,Bundle extra){send(Player.this,action);}
         });
         IntentFilter filter=new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(unplug,filter,RECEIVER_EXPORTED);else registerReceiver(unplug,filter);
@@ -99,7 +145,8 @@ public final class Player extends Service {
     public int onStartCommand(Intent intent,int flags,int id){
         String action=intent==null?"stop":intent.getAction();
         if(running){command(action);return START_NOT_STICKY;}
-        if(!"play".equals(action)){stopSelf();return START_NOT_STICKY;}
+        if(!"play".equals(action)){send(this,action);if(rest<0)stopSelf();return START_NOT_STICKY;}
+        recall(this);h.removeCallbacks(expire);forget(this);
         mix=Mix.load(this);running=true;started=SystemClock.elapsedRealtime();
         finished=false;
         if(rest<0)resetClock();else{clock.resume(started);syncClock();}
@@ -116,7 +163,7 @@ public final class Player extends Service {
     }
     void command(String action){
         if("pause".equals(action)||"toggle".equals(action))end(true);
-        else if("stop".equals(action))end(false);
+        else if("stop".equals(action)){finished=false;end(false);}
         else if("extend".equals(action)&&until!=0){clock.extend();syncClock();publish();}
         else if("next".equals(action)&&clock.next(SystemClock.elapsedRealtime()))phaseChanged();
     }
@@ -129,28 +176,48 @@ public final class Player extends Service {
         if(am.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED)return true;
         say(this,"Audio is busy. Try again after the interruption.");end(true);return false;
     }
-    PendingIntent action(String action){
-        return PendingIntent.getService(this,0,new Intent(this,Player.class).setAction(action),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-    }
+    final Runnable expire=()->{if(!running)dismiss();};
+    int artKey=-1;
+    android.graphics.Bitmap artwork;
     void publish(){
-        if(!running)return;
-        String heading=clock.cycles()?mix.title+"  ·  "+clock.label():mix.title;
-        long actions=PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_STOP;
-        session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,heading)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST,mix.summary()).build());
-        session.setPlaybackState(new PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING,PlaybackState.PLAYBACK_POSITION_UNKNOWN,1).setActions(actions).build());
-        session.setActive(true);
+        if(!running&&rest<0)return;
+        String title=Harbor.privateNames(this)?"Cove":mix.title;
+        String heading=clock.cycles()?title+"  ·  "+clock.label():title;
+        String detail=Harbor.privateNames(this)?"Focus audio":mix.summary();
+        int key=mix.scene*10+mix.color;
+        if(artKey!=key){artKey=key;artwork=Harbor.cover(this,mix);}
+        long actions=(running?PlaybackState.ACTION_PAUSE:PlaybackState.ACTION_PLAY)|PlaybackState.ACTION_PLAY_PAUSE|
+            PlaybackState.ACTION_STOP|PlaybackState.ACTION_SKIP_TO_NEXT;
+        MediaMetadata.Builder metadata=new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,heading)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST,detail).putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,artwork);
+        if(clock.span>0)metadata.putLong(MediaMetadata.METADATA_KEY_DURATION,clock.span);
+        session.setMetadata(metadata.build());
+        PlaybackState.Builder state=new PlaybackState.Builder().setState(running?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,
+            clock.elapsed(SystemClock.elapsedRealtime()),running?1:0).setActions(actions);
+        if(clock.span>0)state.addCustomAction("extend","Add five minutes",R.drawable.more);
+        state.addCustomAction("stop","End session",R.drawable.end);
+        session.setPlaybackState(state.build());session.setActive(true);
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,Home.class),PendingIntent.FLAG_IMMUTABLE);
         session.setSessionActivity(open);
-        Notification.Builder b=new Notification.Builder(this,"audio").setContentTitle(heading).setContentText(mix.summary())
-            .setSmallIcon(R.drawable.wave).setOnlyAlertOnce(true).setContentIntent(open).setOngoing(true)
-            .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1))
-            .addAction(android.R.drawable.ic_media_pause,"Pause",action("pause"))
-            .addAction(android.R.drawable.ic_delete,"End",action("stop"));
-        if(until>0)b.addAction(android.R.drawable.ic_input_add,"+5 min",action("extend"));
-        startForeground(61,b.build());
-        Panel.refresh();
+        Notification.Builder b=new Notification.Builder(this,"audio").setContentTitle(heading).setContentText(detail)
+            .setSmallIcon(R.drawable.wave).setLargeIcon(artwork).setOnlyAlertOnce(true).setContentIntent(open)
+            .setOngoing(running).setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2))
+            .addAction(running?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,running?"Pause":"Resume",Harbor.button(this,"toggle"))
+            .addAction(android.R.drawable.ic_media_next,"Next mix",Harbor.button(this,"cycle"))
+            .addAction(R.drawable.end,"End",Harbor.button(this,"stop"));
+        if(clock.span>0)b.addAction(R.drawable.more,"+5 min",Harbor.button(this,"extend"));
+        if(running)startForeground(61,b.build());
+        else getSystemService(NotificationManager.class).notify(61,b.build());
+        Panel.refresh();Harbor.refresh(this);
     }
+    void dismiss(){
+        h.removeCallbacks(expire);session.setActive(false);
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        getSystemService(NotificationManager.class).cancel(61);
+        stopSelf();
+    }
+    long nextWidget;
     // Field recordings have their own decoder. A song can play at the same time.
     MediaPlayer fieldPlayer,standby;
     boolean primed,overlap;
@@ -286,9 +353,14 @@ public final class Player extends Service {
             if(!running)return;
             long now=SystemClock.elapsedRealtime();
             if(until!=0&&now>=until){
-                if(!clock.advance(now)){finished=true;end(false);return;}
+                int bell=Mix.prefs(Player.this).getInt("bell",1);
+                if(!clock.advance(now)){
+                    finished=true;end(false);Chime.play(bell);return;
+                }
+                Chime.play(bell);
                 phaseChanged();
             }
+            if(now>=nextWidget){nextWidget=now+30000;Harbor.refresh(Player.this);}
             try{blendField();}catch(Exception e){fieldError();return;}
             volumes();
             h.postDelayed(this,overlap?22:ready||fieldPlayer!=null?95:220);
@@ -336,10 +408,15 @@ public final class Player extends Service {
         h.removeCallbacks(tick);releaseSong();loaded="";
         if(wake.isHeld())wake.release();
         if(focus!=null)getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
-        focus=null;session.setActive(false);
-        stopForeground(STOP_FOREGROUND_REMOVE);Panel.refresh();stopSelf();
+        focus=null;Chime.stop();
+        if(pause){
+            checkpoint(this);
+            stopForeground(STOP_FOREGROUND_DETACH);
+            publish();h.postDelayed(expire,10*60000L);
+        }else{forget(this);dismiss();Panel.refresh();Harbor.refresh(this);}
     }
     public void onDestroy(){
-        end(false);unregisterReceiver(unplug);session.release();live=null;super.onDestroy();
+        end(false);h.removeCallbacks(expire);getSystemService(NotificationManager.class).cancel(61);
+        unregisterReceiver(unplug);session.release();live=null;super.onDestroy();
     }
 }

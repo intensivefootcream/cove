@@ -1,1 +1,4 @@
-<resources><string name="toggle_label">Play / Pause</string></resources>
+<resources><string name="toggle_label">Play / Pause</string>
+    <string name="harbor">Cove • Panorama</string>
+    <string name="shell">Cove • Mini</string>
+</resources>

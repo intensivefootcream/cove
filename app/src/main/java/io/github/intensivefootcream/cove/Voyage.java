@@ -8,19 +8,22 @@ final class Voyage extends View {
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path=new Path();
     final boolean motion,quiet,wide;
-    boolean moving;
-    float progress=-1,seconds;
-    long last;
-    boolean returning;
+    boolean moving,returning;
+    float progress=-1;
+    static long last;
+    static double phase;
+    float target;
     Voyage(Home h){
         super(h);motion=h.prefs.getBoolean("motion",true)&&android.animation.ValueAnimator.areAnimatorsEnabled();
         wide=h.wide;quiet=h.quiet;p.setStrokeCap(Paint.Cap.ROUND);
     }
     void update(boolean active,float amount,boolean rest){
         boolean animate=active&&motion&&getWindowVisibility()==VISIBLE;
-        if(animate!=moving||progress!=amount||returning!=rest){
+        if(animate!=moving||target!=amount||progress<0||returning!=rest){
             if(animate!=moving)last=0;
-            moving=animate;progress=amount;returning=rest;invalidate();
+            target=amount;
+            if(progress<0||!animate||Math.abs(progress-amount)>.4f)progress=amount;
+            moving=animate;returning=rest;invalidate();
         }
     }
     static float sin(double n){return (float)Math.sin(n);}
@@ -30,13 +33,16 @@ final class Voyage extends View {
     void triangle(Canvas c,int color,float ax,float ay,float bx,float by,float cx,float cy){
         p.setColor(color);path.rewind();path.moveTo(ax,ay);path.lineTo(bx,by);path.lineTo(cx,cy);path.close();c.drawPath(path,p);
     }
+    public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)invalidate();}
     protected void onDraw(Canvas c){
-        if(moving&&isShown()&&getWindowVisibility()==VISIBLE){
+        if(moving&&isShown()&&hasWindowFocus()&&getWindowVisibility()==VISIBLE){
             long now=SystemClock.uptimeMillis();
-            if(last!=0)seconds+=Math.min(now-last,160)*.001f;
-            last=now;postInvalidateDelayed(75);
+            long dt=last==0?0:Math.min(50,now-last);
+            phase+=dt*.001;
+            progress+=(target-progress)*(1-(float)Math.exp(-dt*.007));
+            last=now;postInvalidateOnAnimation();
         }else last=0;
-        float t=seconds,w=getWidth()/420f,h=getHeight()/250f;
+        float t=motion?(float)phase:0,w=getWidth()/420f,h=getHeight()/250f;
         c.save();c.scale(w,h);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setColor(0xe519263e);
         for(int i=0;i<4;i++){
@@ -53,25 +59,39 @@ final class Voyage extends View {
             line(c,Color.argb((int)(76+65*v),255,236,190),1,x,y,x+8+6*v,y);
         }
         if(!quiet){
-            float a=209,b=314,y=wide?176:165;
-            for(int i=0;i<=12;i++){
-                p.setColor(i/12f<=progress?0xffacf4e0:0xaaffecd1);
-                c.drawCircle(a+(b-a)*i/12,y+4,1.3f,p);
+            float x=210+105*Math.max(0,progress),y=(wide?176:165)+1.4f*sin(t*1.56)+.65f*sin(t*.89);
+            // The changing waterline and tapered wake connect the hull to the bay.
+            for(int i=1;i<12;i++){
+                p.setColor(i/12f<=progress?0xd4b2f6de:0x80fff6df);
+                c.drawCircle(210+i*8.75f,y+4+.48f*sin(i+t),.95f,p);
             }
-            float x=a+(b-a)*Math.max(0,progress);
-            c.translate(x,y+1.25f*sin(1.62*t));c.scale(Math.min(w,h)/w,Math.min(w,h)/h);
-            c.rotate(2.4f*sin(t*1.6));
-            if(returning)c.scale(-1,1);
-            line(c,0xdbeffff7,1.25f,-22,2,-5,2);
-            line(c,0x88fff5e3,1,-17,5,3,5);
-            line(c,0xff142439,1.9f,-1,0,-1,-30);
-            triangle(c,0xfffa7663,-1,-30,-11,-28,-1,-25);
-            triangle(c,0xfffff6db,-3,-24,-3,-5,-16,-5);
-            triangle(c,0xffffc98a,1,-20,1,-5,12,-5);
-            p.setColor(0xff192a41);path.rewind();path.moveTo(-17,-3);path.lineTo(17,-3);
-            path.lineTo(10,3);path.lineTo(-12,3);path.close();c.drawPath(path,p);
-            line(c,0xffff8777,2,-16,-3,16,-3);
+            c.translate(x+1.35f*sin(.81*t),y);c.scale(Math.min(w,h)/w,Math.min(w,h)/h);
+            boat(c,p,path,t,returning);
         }
         c.restore();
+    }
+    static void boat(Canvas c,Paint p,Path path,float t,boolean returning){
+        c.save();p.setShader(null);p.setStyle(Paint.Style.FILL);p.setStrokeCap(Paint.Cap.ROUND);
+        if(returning)c.scale(-1,1);
+        p.setColor(0x7513304b);c.drawOval(-17,0,15,4,p);
+        for(int i=0;i<5;i++){
+            float drift=sin(i*1.35+t*1.65),x=-13-i*4+drift*2;
+            p.setColor(0xbbffeed1-i*0x20000000);p.setStrokeWidth(.95f);
+            c.drawLine(x-6,1+i*.7f,x+4+drift*2,1+i*.7f,p);
+        }
+        c.rotate(2.5f*sin(t*1.56-.55)+.85f*sin(.8*t));
+        p.setColor(0xff162a43);p.setStrokeWidth(1.45f);c.drawLine(-1,-3,-1,-31,p);
+        path.rewind();path.moveTo(-1,-31);path.lineTo(-11,-29+sin(t*3));path.lineTo(-1,-26);
+        p.setColor(0xfffa7767);c.drawPath(path,p);
+        float wind=sin(t*1.65);
+        path.rewind();path.moveTo(-2.2f,-25);path.quadTo(-12+wind,-20,-15,-6);
+        path.quadTo(-10,-5,-2.2f,-6);p.setColor(0xfffff5df);c.drawPath(path,p);
+        path.rewind();path.moveTo(0,-23);path.quadTo(4+wind,-14,14,-6);
+        path.lineTo(0,-6);p.setColor(0xffffc793);c.drawPath(path,p);
+        path.rewind();path.moveTo(-17,-4);path.quadTo(0,-2,18,-5);
+        path.lineTo(10,1.6f);path.lineTo(-12,1.6f);p.setColor(0xff14263f);c.drawPath(path,p);
+        path.rewind();path.moveTo(-16,-4);path.quadTo(0,-2.2f,17,-5);
+        p.setColor(0xffff8866);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);c.drawPath(path,p);
+        p.setStyle(Paint.Style.FILL);c.restore();
     }
 }

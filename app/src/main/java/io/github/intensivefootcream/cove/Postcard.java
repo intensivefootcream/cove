@@ -17,8 +17,8 @@ final class Postcard extends View {
         {0xff315f63,0xffd9e3aa,0xff163844},{0xff10234c,0xff6474b3,0xff162442},
         {0xff242545,0xffb392b0,0xff262641},{0xff5ebec3,0xff1a5270,0xff173550},
         {0xff176576,0xffbee5b2,0xff163d53}};
-    Postcard(Home h,Mix a){
-        super(h);id=a.scene==8&&a.color==3?12:a.scene-5;setBackground(h.shape(h.bg,15));setClipToOutline(true);
+    Postcard(android.content.Context h,Mix a){
+        super(h);id=a.scene==8&&a.color==3?12:a.scene-5;android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xff162432);bg.setCornerRadius(15*h.getResources().getDisplayMetrics().density);setBackground(bg);setClipToOutline(true);
     }
     void tri(int col,float x,float y,float a,float b,float q,float r){
         p.setColor(col);path.rewind();path.moveTo(x,y);path.lineTo(a,b);path.lineTo(q,r);path.close();c.drawPath(path,p);

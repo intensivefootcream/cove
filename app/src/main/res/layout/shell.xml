@@ -1,0 +1,22 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tile" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:clipToOutline="true" android:background="@drawable/backdrop">
+    <ImageView android:id="@+id/sky" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:paddingVertical="5dp">
+        <TextView android:id="@+id/stage" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:textSize="11sp" android:textColor="#B9F3DD" android:text="COVE"
+            android:singleLine="true" android:ellipsize="end" android:fontFamily="sans-serif-medium"/>
+            <TextView android:id="@+id/still" android:layout_width="match_parent" android:layout_height="35dp"
+                android:gravity="center" android:textSize="20sp" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="23sp"
+                android:autoSizeMinTextSize="11sp" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:singleLine="true"
+                android:visibility="visible" android:text="25:00"/>
+            <Chronometer android:id="@+id/clock" android:layout_width="match_parent" android:layout_height="35dp"
+                android:gravity="center" android:textSize="20sp" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="23sp"
+                android:autoSizeMinTextSize="11sp" android:textColor="#FFFFFF" android:fontFamily="sans-serif-medium" android:singleLine="true"
+                android:visibility="gone" android:text="25:00"/>
+            <ImageView android:id="@+id/toggle" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="center_horizontal"
+                android:padding="10dp" android:src="@drawable/go" android:contentDescription="Play" android:background="@drawable/pool"/>
+    </LinearLayout>
+</FrameLayout>

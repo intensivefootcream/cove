@@ -20,12 +20,12 @@ final class Nature {
     boolean loading;
     Nature(Home h){
         this.h=h;dialog=new Dialog(h,android.R.style.Theme_Material_Dialog_NoActionBar);
-        LinearLayout all=h.box(false);h.pad(all,14,14);all.setBackground(h.shape(h.card,26));
+        LinearLayout all=h.box(false);h.pad(all,16,14);all.setBackground(h.shape(h.card,26));
         LinearLayout bar=h.box(true);
         TextView title=h.label("Nature library",23,h.fg,true);h.pad(title,5,4);
         h.add(bar,title,0,-2,1);
         h.add(bar,h.button("Close",h.accent,0,dialog::dismiss),-2,-2,0);
-        h.full(all,bar);h.gap(all,9);
+        h.full(all,bar);h.gap(all,4);
         info=h.label("",14,h.sub,false);h.pad(info,6,12);h.full(all,info);
         sc=new ScrollView(h);sc.setVerticalScrollBarEnabled(false);
         body=h.box(false);sc.addView(body);h.add(all,sc,-1,0,1);
@@ -80,13 +80,13 @@ final class Nature {
             if(manage){remove(f,scene);return;}
             if(ready)choose(scene);else fetch(scene,null);
         });
-        h.pad(line,10,12);
+        h.pad(line,12,12);
         Glyph artView=new Glyph(h,glyph[art],color);artView.setBackground(h.shape(h.tint(color),14));
         h.add(line,artView,40,40,0);h.gap(line,10);
         LinearLayout labels=h.box(false);
-        h.full(labels,h.label(name,16,selected?h.accent:h.fg,true));h.gap(labels,4);
+        h.full(labels,h.label(name,16,selected?h.accent:h.fg,true));h.gap(labels,5);
         h.full(labels,h.label(detail,13,h.sub,false));h.add(line,labels,0,-2,1);
-        h.gap(line,5);
+        h.gap(line,8);
         {
             String action=manage?"Remove":!ready?f.mb():selected?"Selected":f.included()?"Included":"Offline";
             TextView btn=h.label(action,12,manage?h.peach:ready?h.accent:h.fg,true);
@@ -94,7 +94,7 @@ final class Nature {
             h.pad(btn,6,9);h.add(line,btn,-2,-2,0);
             line.setContentDescription(name+", "+detail+", "+(!ready?"Download ":"")+action);
         }
-        h.full(body,line);h.gap(body,7);
+        h.full(body,line);h.gap(body,8);
     }
     void remove(Field f,int scene){
         if(h.m.scene==scene){h.toast("Choose another nature sound or tap Off first");return;}

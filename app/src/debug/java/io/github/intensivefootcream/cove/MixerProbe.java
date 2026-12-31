@@ -47,7 +47,7 @@ public class MixerProbe extends Instrumentation {
                 ui.takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,file);
             }
             tap("Brown noise");
-            tap("White");
+            capture("colors");tap("White");
             verify(2,0,-1);
             tap("Solo White noise");
             verify(2,0,0);
@@ -64,6 +64,7 @@ public class MixerProbe extends Instrumentation {
             verify(0,30,-1);
             tap("Pause");
             recordings();
+            widgets();
             themes();
             runOnMainSync(()->home.startActivity(new Intent(home,Shortcut.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
             SystemClock.sleep(2000);
@@ -82,6 +83,36 @@ public class MixerProbe extends Instrumentation {
         try(FileOutputStream file=home.openFileOutput(name+".png",0)){
             ui.takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,file);
         }
+    }
+    void widgets()throws Exception{
+        long left=Player.rest;
+        if(left<=0||!Mix.prefs(home).contains("held")||Player.live==null||!Player.live.session.isActive())throw new AssertionError("Missing paused media session");
+        if(Player.live.session.getController().getPlaybackState().getState()!=android.media.session.PlaybackState.STATE_PAUSED)
+            throw new AssertionError("Missing paused media state");
+        tap("Settings");bounds("Widgets");capture("settings");tap("Widgets");
+        bounds("Add Mini");capture("widgets");
+        tap("Add five minutes");SystemClock.sleep(900);
+        if(Player.rest!=left+300000)throw new AssertionError("Widget extend "+Player.rest+" vs "+left);
+        tap("Resume");SystemClock.sleep(1300);
+        if(!Player.active()||Player.clock.round()!=2)throw new AssertionError("Widget play");
+        capture("live");
+        String before=Player.live.mix.title;
+        long deadline=Player.live.until;
+        tap("Next mix");SystemClock.sleep(900);
+        if(Player.live.mix.title.equals(before)||deadline!=Player.live.until)throw new AssertionError("Widget cycle");
+        tap("Hide mix names on widgets and media controls");SystemClock.sleep(800);
+        if(!"Cove".equals(Player.live.session.getController().getMetadata().getString(android.media.MediaMetadata.METADATA_KEY_TITLE).split("  ")[0]))
+            throw new AssertionError("Privacy");
+        tap("Pause");SystemClock.sleep(750);
+        if(Player.active())throw new AssertionError("Widget pause");
+        tap("Close");SystemClock.sleep(650);
+        tap("Settings");tap("Timer chime");bounds("Whisper");capture("chime");
+        tap("Off");SystemClock.sleep(700);
+        if(Mix.prefs(home).getInt("bell",1)!=0)throw new AssertionError("Silent setting");
+        runOnMainSync(()->{
+            Player.rest=-1;Player.clock.phase=0;Player.recall(home);
+        });
+        if(Player.rest<=0||Player.clock.round()!=2)throw new AssertionError("Paused state restore");
     }
     void themes()throws Exception{
         for(int look:new int[]{2,1}){
@@ -159,6 +190,7 @@ public class MixerProbe extends Instrumentation {
             Player.clock.anchor=SystemClock.elapsedRealtime()-Player.clock.span;Player.live.syncClock();
         });
         SystemClock.sleep(1200);
+        if(Chime.player==null)throw new AssertionError("No chime at phase change");
         if(!Player.clock.onBreak()||Player.live.phaseLevel!=.25f)throw new AssertionError("Auto break");
         SystemClock.sleep(1600);capture("break");
         tap("Session timer");tap("Start next round");SystemClock.sleep(450);
