@@ -72,6 +72,7 @@ public class MixerProbe extends Instrumentation {
             result.putString("result","MIXER PASSED");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable failure){
+            try{capture("failure");}catch(Throwable ignored){}
             result.putString("error",android.util.Log.getStackTraceString(failure));
             finish(Activity.RESULT_CANCELED,result);
         }
@@ -109,7 +110,11 @@ public class MixerProbe extends Instrumentation {
         }
         tap("Loop crossfade  ·  6 s");
         tap("12 seconds");
-        if(Player.cross(home)!=12)throw new AssertionError("Crossfade setting");
+        // sendPointerSync ends before View.performClick runs on some emulators.
+        waitForIdleSync();
+        for(int i=0;i<30&&Player.cross(home)!=12;i++)SystemClock.sleep(100);
+        if(Player.cross(home)!=12)throw new AssertionError("Crossfade setting "+Player.cross(home));
+        SystemClock.sleep(450);
         tap("High pines");
         tap("High pines");
         SystemClock.sleep(450);
