@@ -3,7 +3,7 @@
 <p align="center">
 <a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-9be2cf?style=flat-square"></a>
 <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-ffb485?style=flat-square"></a>
-<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Under 75 KiB" src="https://img.shields.io/badge/APK-under_75_KiB-b7c7ee?style=flat-square"></a>
+<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="1.5 MB" src="https://img.shields.io/badge/APK-1.5_MB-b7c7ee?style=flat-square"></a>
 <a href="#permissions-and-privacy"><img alt="Offline playback" src="https://img.shields.io/badge/Playback-offline-9be2cf?style=flat-square"></a>
 <a href="https://github.com/intensivefootcream/cove/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/cove/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -16,19 +16,19 @@ When you are trying to start a task, picking the perfect playlist can turn into 
 
 ## The fix
 
-Tap Play to start with pink noise and a little rain. Tap **Nature library** to pick a field recording or a generated sound. Add your own song and adjust the three layers separately. Your last mix is remembered, even if you never name it.
+Tap Play to start with pink noise and a little rain. Tap **Country rain** to explore the field recordings. Add your own song and adjust the three layers separately. Your last mix is remembered, even if you never name it.
 
 ```mermaid
 flowchart TD
     A["Play in Cove, Quick Settings or Aster"] --> B["Recall the last mix"]
     B --> C["Generate coloured noise"]
-    B --> N["Play a recording or generate nature"]
+    B --> N["Crossfade a field recording"]
     N --> E
     B --> D["Loop an optional audio file"]
     C --> E["Apply levels and timer"]
     D --> E
     E --> F{"Timed session?"}
-    F -->|Yes| G["Fade over the final 12 seconds"]
+    F -->|Yes| G["Fade into a break, another round or silence"]
     F -->|No| H["Play until paused or ended"]
 ```
 
@@ -36,7 +36,7 @@ flowchart TD
 
 | Typical task | In Cove |
 |---|---|
-| Find a background track | Combine a noise colour with one of 11 real recordings or five generated sounds. Add a song as a third layer. |
+| Find a background track | Combine a noise colour with one of 11 field recordings. Add a song as a third layer. |
 | Get started when a full session feels too big | Choose **First five** and enter one concrete action, such as “Open the report”. |
 | Stay with the task | Focus view hides the mixer and clock. Look for the four corners on smaller screens. There are no streaks or scores. |
 | Identify a distracting sound | Tap **Solo** on that layer. **Exit** brings back the mix. Tap a speaker to mute or restore a layer. |
@@ -46,18 +46,43 @@ flowchart TD
 
 Real wind in pine trees, waves, rain, a stream, wood fire, rain against glass, Swedish woodland, night crickets, distant thunder and underwater sound. See the [complete catalogue and recording credits](docs/nature/v1/README.md).
 
-1. Tap the nature sound in **Mixer**. Under **Recordings**, tap a download size to save that sound and select it. Press Play if the player is paused.
+1. Tap the nature sound in **Mixer**. Tap a download size to save that sound and select it. Press Play if the player is paused.
 2. Tap **Solo** to hear the recording by itself. **Exit** restores your mix. A muted nature layer stays muted when you change sounds.
 3. Use **Manage** to remove individual downloads. Choose **Off** or another sound before removing the active one. You can download it again later.
 
-For offline setup use **Import ZIP** with the [complete recording pack](https://github.com/intensivefootcream/cove/releases/download/v1.2/Cove-Nature-1.2.zip), or the original six-file pack. Keep the ZIP intact. Cove recognises only the catalogue files and checks their sizes and SHA-256 digests. The complete pack takes about 26.4 MB after import. Generated sounds always work without a download.
+For offline setup use **Import ZIP** with the [complete recording pack](https://github.com/intensivefootcream/cove/releases/download/v1.2/Cove-Nature-1.2.zip), or the original six-file pack. Keep the ZIP intact. Cove recognises only the catalogue files and checks their sizes and SHA-256 digests. Country rain is in the APK and the ten optional downloads use about 25 MB. Older mixes automatically map rain, waves, pine wind, fire and streams to their field recordings. Select a mix to download any missing audio.
+
+**Loop crossfade** is in the Nature library and Settings. Cove cues a second copy, then fades the first out while the second fades in. The default is six seconds. Try twelve for wind and waves, or two if individual bird calls overlap. The new setting applies to the next transition. The music layer keeps its own loop. Distinct calls or thunder can still sound familiar on repeat.
+
+## Follow the boat
+
+Choose a postcard under **Mixes**. Each shows its sound layers, timer and download size or offline status. Built-in mixes keep your current music choice. Your own saved mixes restore their original music.
+
+Tap the time beside Play to pick a session. Selecting another timer starts a fresh session if sound is already playing.
+
+| Timer | What happens |
+|---|---|
+| Pomodoro | Four 25-minute rounds. Breaks last five minutes, with a final 15-minute break. |
+| Quick sprints | Three 10-minute rounds with two-minute breaks. |
+| Deep work | Two 50-minute rounds with ten-minute breaks. |
+| Just start and Countdown | Five minutes or a single countdown of 1–720 minutes. |
+| Open focus | Count up until you decide to stop. |
+| Custom intervals | Choose a focus duration, break and number of rounds. |
+
+The boat sails to the lighthouse during focus and returns during a break. Open focus makes one crossing per hour. The sound drops to a quarter of its usual gain on breaks and fades up for the next round. Tap the time during a cycle to skip ahead. The last break ends the session. Turn off **Gentle motion** for still scenery or enter **Focus view** to hide both boat and timer.
 
 ## Screenshots
 
+| Choose a soundscape | Set a timer |
+|---|---|
+| <img src="docs/images/mixes.png" width="325" alt="Mixes with hand-drawn landscapes, durations and download sizes"> | <img src="docs/images/timers.png" width="325" alt="The session timer with Pomodoro, sprints and open focus"> |
+| Twelve illustrated starting points. | Pick a rhythm or build your own. |
+
+
 | Ready to start | Listen to one layer |
 | --- | --- |
-| <img src="docs/images/phone.png" width="325" alt="Cove with the Rainy desk mix ready to play"> | <img src="docs/images/muted.png" width="325" alt="Cove playing Pine wind while Brown noise is muted"> |
-| Pick a mix or adjust any layer. | Brown is muted. Only Pine wind is playing. |
+| <img src="docs/images/phone.png" width="325" alt="Cove with the Rainy desk mix ready to play"> | <img src="docs/images/muted.png" width="325" alt="Cove playing High pines while Brown noise is muted"> |
+| Pick a mix or adjust any layer. | Brown is muted. Only High pines is playing. |
 
 <img src="docs/images/tablet.png" width="100%" alt="Cove in a wide Android window with the task and player beside the mixer">
 
@@ -65,7 +90,7 @@ Android 15 emulator captures. In a wide window the player stays beside the mixer
 
 <img src="docs/images/library.png" width="360" alt="The Nature library with recordings, durations and download sizes">
 
-Each row shows the length and offline availability of a recording.
+Each row shows the length and offline availability of a recording. Open **Loop crossfade** at the bottom to adjust the transition.
 
 ## Install
 
@@ -96,9 +121,9 @@ Update checks are off by default. Choose **Settings → Automatic updates** for 
 - **Mixer** — tap a layer name to see choices and explanations. Drag the wave to set volume. The wave shows the level you selected. Tap the speaker to mute or restore the previous volume. Changing a muted layer’s sound keeps it muted. Black silences the noise generator. Green and grey are interpretations. Velvet produces sparse soft impulses.
 - **Solo** — hear one Cove layer at a time. Tap **Exit** to return to the mix. You can listen to a muted sound in Solo and it will return to mute on exit. Music from a separate app stays under that app’s control.
 - **Music** — pick one supported file to loop it. Or choose **Play alongside another app**, then start your music elsewhere. The other app controls its own volume and keeps playing when Cove’s timer ends. In this mode Cove skips audio focus requests, so interruption behaviour can vary.
-- **Session** — tap the duration for 5 to 90 minutes, a custom 1 to 720 minutes or continuous play. While playing, **+5** extends the timer. **Pause** preserves your place while the process remains in memory. **End** resets the session. Loading a preset starts its duration afresh if already playing.
+- **Session** — tap the time to set up a session. While playing, **+5** extends the timer. **Pause** preserves your place while the process remains in memory. **End** resets the session. Loading a preset starts its duration afresh if already playing.
 - **Quick access** — use the panel tile, the system media controls or Space with the app in keyboard mode. Headphone disconnection pauses on Android’s noisy-output event. If Space moves focus without playing, press Tab first or use the on-screen button. Esc leaves focus view in DeX.
-- **Aster** — enable **Settings → Aster shortcut** to expose an extra launcher icon. Reopen [Aster](https://github.com/intensivefootcream/aster), search for **Cove Toggle**, long-press the result and select **Set alias**. Enter `focus`. Type `focus` and press Enter to play or pause. Any launcher can call this optional action. It cannot change your mix or read your task.
+- **Aster** — long-press the main Cove icon for **Play / Pause** on supported launchers. For a direct Aster alias, turn on **Settings → Aster launcher icon**. This optional second icon belongs to the same app. Hide it in the same menu. Reopen [Aster](https://github.com/intensivefootcream/aster), search for **Cove Toggle**, long-press the result and select **Set alias**. Enter `focus`. Type `focus` and press Enter to play or pause. Any launcher can call this optional action. It cannot change your mix or read your task.
 - **Listening comfort** — levels are relative gains. They cannot measure the sound pressure at your ears. Keep device volume modest and take breaks. See [WHO safe listening advice](https://cdn.who.int/media/docs/default-source/ncds/tips-for-safe-listening.pdf).
 
 ## Troubleshooting
@@ -109,9 +134,9 @@ Look for **Muted** on the nature row and check whether another layer is in Solo.
 </details>
 
 
-<details><summary>How can I tell Brown noise and Pine wind apart?</summary>
+<details><summary>How can I tell Brown noise and High pines apart?</summary>
 
-Choose **Mixes → First five** and press Play. Tap the speaker on Brown. The label changes to **Muted** and the player lists only Pine wind. Raise the green wave to hear rustling needles. Switch Brown to White while muted, then tap the crossed speaker to bring it back. Use **Solo** on White to compare colours while listening.
+Choose **Mixes → First five** and press Play. Tap the speaker on Brown. The label changes to **Muted** and the player lists only High pines. Raise the green wave to hear rustling needles. Switch Brown to White while muted, then tap the crossed speaker to bring it back. Use **Solo** on White to compare colours while listening.
 </details>
 
 <details><summary>My music stops or gets quieter.</summary>
@@ -140,27 +165,38 @@ Use JDK 17, Android SDK 35, build tools 35.0.0, Gradle 8.14.3 and Android Gradle
 
 ```sh
 gradle :app:assembleDebug
-javac -d /tmp/cove-check app/src/main/java/io/github/intensivefootcream/cove/Sound.java tests/AudioCheck.java tests/IsolationCheck.java
+javac -d /tmp/cove-check app/src/main/java/io/github/intensivefootcream/cove/{Sound,Session,Cross}.java tests/*.java
 java -cp /tmp/cove-check io.github.intensivefootcream.cove.AudioCheck
 java -cp /tmp/cove-check io.github.intensivefootcream.cove.IsolationCheck
+java -cp /tmp/cove-check io.github.intensivefootcream.cove.SessionCheck
 ```
 
 For your own release set `COVE_STORE` to an absolute path to your keystore with alias `cove` and set `COVE_PASSWORD` through your local secret manager. Run `gradle :app:assembleRelease` or `bash build-sdk.sh` with `ANDROID_HOME` set. The SDK script writes `build/sdk/Cove.apk`. Keep the signing key private. A fork needs its own release endpoint, package and signing key. Version changes apply to both build paths.
 
 | File | Role |
 |---|---|
-| Home, Coast, Glyph and Level | Responsive controls, accessible labels and hand-drawn scenery |
+| Home, Coast, Voyage, CollectionView, Postcard, Glyph and Level | Responsive controls, accessible labels and hand-drawn scenery |
 | Mix and Sound | Saved session settings and the stereo signal generators |
-| Player | Foreground service, separate nature and song decoders, media session and timer |
+| Player, Cross and Session | Foreground service, overlapping nature decoders, separate song, media session and focus timing |
 | Field and Nature | Catalogue, integrity checks, offline storage, import and picker |
-| Panel and Toggle | Quick Settings and the optional launcher action |
+| Panel, Shortcut and Toggle | Quick Settings and the optional launcher action |
 | Updates and UpdateResult | GitHub release checks and Android installation |
 | tests | Standalone audio tests and a fresh-emulator smoke test |
 | app/src/debug | Instrumentation to exercise controls and check the active player against saved levels. Excluded from the release |
 
 ## Compatibility
 
-Android 10+ (API 29). Targets Android 15 (API 35). Android 15 emulator checks covered phone and tablet layouts, touch playback and pause, the foreground media session, and keyboard resume after Tab. The mixer test raises Pine wind with Brown muted, changes the muted colour to White, restores the previous level and changes colour in Solo. Automated sample tests check exact silence and compare the muted mix with a separate wind-only generator. The engine fades a muted layer to zero over 8 ms. Device and Bluetooth buffers add latency. The Android debug test imports two recordings, uses one as a stand-in for a local song, checks both decoders and verifies mute and Solo while coloured noise is active. Samsung One UI, DeX, real headphones and third-party player behaviour need physical-device testing. Synthesis runs continuously during playback. Sound and battery use vary by device. No clinical or hearing calibration is implied.
+Android 10+ (API 29). Targets Android 15 (API 35). The APK includes Country rain, which accounts for about 1.41 MB of the 1.49 MB download.
+
+| Check | Coverage |
+|---|---|
+| Android 15 emulator | Phone and tablet layouts, light and AMOLED themes, play, pause, foreground media service and keyboard resume |
+| Mixer | Raise High pines with Brown muted, switch to White while muted, restore the previous volume and switch colours in Solo |
+| Playback | Import three catalogue entries, use a recording as a local song, verify that both nature players overlap and hand off while noise and the song play |
+| Timing | Test a Pomodoro break and the next focus round on Android. Run accelerated clock checks for the final long break, open sessions, extensions and paused time |
+| Signal | Verify digital silence after the 8 ms noise ramp, switches across all eight active colours and the equal-power fade curve |
+
+The emulator checks player state and levels. Listening with headphones and testing Samsung One UI, DeX, Bluetooth latency and other music apps still need physical devices. Sound and battery use vary by device. No clinical or hearing calibration is implied.
 
 ## Licence
 
