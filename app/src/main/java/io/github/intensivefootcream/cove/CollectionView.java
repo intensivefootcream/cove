@@ -39,7 +39,7 @@ final class CollectionView {
         h.add(bar,h.label("Mixes",25,h.fg,true),0,-2,1);
         if(!keys.isEmpty())h.add(bar,h.button("Delete",h.sub,0,this::remove),-2,-2,0);
         h.add(bar,h.button("Close",h.accent,0,d::dismiss),-2,-2,0);h.full(wrap,bar);
-        ScrollView sc=new ScrollView(h);sc.addView(body);h.add(wrap,sc,-1,0,1);
+        ScrollView sc=new ScrollView(h);sc.setVerticalScrollBarEnabled(false);sc.addView(body);h.add(wrap,sc,-1,0,1);
         boolean wide=h.wide&&h.getResources().getConfiguration().fontScale<1.3f;
         boolean second=false;
         for(int i=0;i<items.size();i++){
@@ -53,7 +53,7 @@ final class CollectionView {
             LinearLayout item=h.box(true);
             h.tap(item,a.title.equals(h.m.title)?h.tint(h.accent):h.bg,20,()->{d.dismiss();choose(a,saved);});h.pad(item,10,10);
             int size=h.small?62:78;
-            h.add(item,new Postcard(h,a.scene),size,size,0);h.gap(item,13);
+            h.add(item,new Postcard(h,a),size,size,0);h.gap(item,13);
             LinearLayout text=h.box(false);
             h.full(text,h.label(a.title,18,h.fg,true));h.gap(text,4);
             h.full(text,h.label(a.summary(),13,h.sub,false));h.gap(text,5);

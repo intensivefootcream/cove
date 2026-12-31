@@ -24,14 +24,14 @@ sleep 7
 adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/phone.png
 adb shell pidof "$pkg"
-adb shell input tap 136 626
+adb shell input tap 136 594
 sleep 7
 adb shell dumpsys media_session > captures/media.txt
 adb shell dumpsys activity services "$pkg" > captures/service.txt
 adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/playing.png
 adb logcat -d -t 1500 | grep -i cove > captures/activity.txt || true
-adb shell input tap 136 626
+adb shell input tap 136 594
 sleep 3
 grep -q 'isForeground=true' captures/service.txt
 adb shell dumpsys activity services "$pkg" > captures/paused.txt

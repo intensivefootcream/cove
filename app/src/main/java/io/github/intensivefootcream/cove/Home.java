@@ -98,7 +98,7 @@ public final class Home extends Activity {
     TextView titleView,summaryView;
     final Runnable stopSilent=()->{if(!m.audible()&&Player.active())Player.send(this,"pause");};
     int tint(int colour){return (colour&0x00ffffff)|0x1c000000;}
-    boolean small;
+    boolean small,compact;
     void redraw(){
         int mode=prefs.getInt("look",0);
         boolean light=mode==2||mode==3&&(getResources().getConfiguration().uiMode&48)==16;
@@ -107,14 +107,18 @@ public final class Home extends Activity {
         fg=light?0xff102934:0xfff4f6fb;sub=light?0xff516471:0xffadc0d1;accent=light?0xff126457:MINT;
         line=light?0xffd5e0e2:0xff405265;peach=light?0xff99452d:0xffffb493;lilac=light?0xff664699:0xffcbb6ff;
         getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
-        getWindow().getDecorView().setSystemUiVisibility(light?8208:0);
+        if(Build.VERSION.SDK_INT>=30){
+            int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            WindowInsetsController bar=getWindow().getInsetsController();
+            if(bar!=null)bar.setSystemBarsAppearance(light?mask:0,mask);
+        }else getWindow().getDecorView().setSystemUiVisibility(light?8208:0);
         root.setBackgroundColor(bg);root.removeAllViews();
         int width=getResources().getConfiguration().screenWidthDp;
-        wide=width>=800&&!quiet;small=width<365;
+        wide=width>=800&&!quiet;small=width<365;compact=!wide&&!quiet&&getResources().getConfiguration().screenHeightDp<=835;
         int old=scroll==null?0:scroll.getScrollY();
         scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
         root.addView(scroll,new FrameLayout.LayoutParams(MATCH_PARENT,MATCH_PARENT,Gravity.CENTER_HORIZONTAL));
-        LinearLayout page=box(false);pad(page,wide?Math.max(28,width/24):small?12:18,wide?20:8);page.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout page=box(false);pad(page,wide?Math.max(28,width/24):small?12:18,wide?20:compact?4:8);page.setGravity(Gravity.CENTER_VERTICAL);
         scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
         if(old>0&&!quiet)scroll.post(()->scroll.scrollTo(0,old));
         LinearLayout top=box(true);
@@ -127,11 +131,11 @@ public final class Home extends Activity {
             add(top,icon("info","Sound guide",sub,this::guide),48,48,0);
             add(top,icon("settings","Settings",sub,this::settings),48,48,0);
         }
-        full(page,top);gap(page,wide?22:12);
+        full(page,top);gap(page,wide?22:compact?8:12);
         LinearLayout body=box(wide);full(page,body);body.setGravity(Gravity.TOP);
         LinearLayout left=box(false);
         if(wide)add(body,left,0,-2,1.08f);else full(body,left);
-        hero(left);gap(left,wide?14:10);
+        hero(left);gap(left,wide?14:compact?7:10);
         LinearLayout task=box(true);tap(task,card,18,this::task);pad(task,7,wide?9:4);
         add(task,new Glyph(this,"task",accent),44,44,0);
         String note=prefs.getString("task","");
@@ -140,12 +144,12 @@ public final class Home extends Activity {
         add(task,prompt,0,-2,1);add(task,new Glyph(this,note.isEmpty()?"plus":"arrow",sub),42,44,0);full(left,task);
         if(quiet){gap(left,14);full(left,button("Show mixer",accent,0,()->{quiet=false;redraw();}));sync();return;}
         LinearLayout right=box(false);
-        if(wide){gap(body,26);add(body,right,0,-2,1);}else{gap(body,8);full(body,right);}
+        if(wide){gap(body,26);add(body,right,0,-2,1);}else{gap(body,compact?4:8);full(body,right);}
         LinearLayout head=box(true);
         add(head,label("Mixer",wide?25:22,fg,true),0,52,1);
         add(head,button("Mixes",accent,tint(accent),this::presets),80,48,0);
         gap(head,4);add(head,icon("save","Save this mix",accent,this::save),48,48,0);
-        full(right,head);gap(right,wide?14:8);
+        full(right,head);gap(right,wide?14:compact?5:8);
         layer(right,0,Sound.colors[m.color]+" noise","noise",peach,m.color!=8,this::noise);
         String[] scenes={"nature","water","pine","fire","water","nature"};
         layer(right,1,m.scene==5?"Add nature":m.natureName(),scenes[m.landscape()],accent,m.scene!=5,this::nature);
@@ -161,7 +165,7 @@ public final class Home extends Activity {
         int art=m.landscape();int variant=art==1?1:art==2||art==4?2:0;
         hero.addView(new Coast(this,variant),new FrameLayout.LayoutParams(-1,-1));
         voyage=new Voyage(this);hero.addView(voyage,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout inside=box(false);pad(inside,wide?28:small?14:20,wide?27:18);hero.addView(inside,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout inside=box(false);pad(inside,wide?28:small?14:20,wide?27:compact?14:18);hero.addView(inside,new FrameLayout.LayoutParams(-1,-1));
         status=label("READY",11,MINT,true);overline(status);full(inside,status);gap(inside,6);
         titleView=label(m.title,wide?43:32,CREAM,false);titleView.setTypeface(Typeface.SERIF);single(titleView);
         titleView.setShadowLayer(7,0,2,0x65132042);full(inside,titleView);
@@ -176,7 +180,7 @@ public final class Home extends Activity {
         extend.setContentDescription("Add five minutes");LinearLayout.LayoutParams more=lp(48,48,0);more.leftMargin=dp(5);control.addView(extend,more);
         stop=button("End",CREAM,0xd0182a3c,()->{Player.send(this,"stop");sync();});LinearLayout.LayoutParams end=lp(52,48,0);end.leftMargin=dp(5);control.addView(stop,end);
         full(inside,control);
-        int height=quiet?340:wide?(!m.uri.isEmpty()?440:382):260;
+        int height=quiet?340:wide?(!m.uri.isEmpty()?440:382):compact?244:260;
         height+=Math.max(0,Math.round((getResources().getConfiguration().fontScale-1)*110));
         add(parent,hero,-1,height,0);
     }
@@ -227,7 +231,7 @@ public final class Home extends Activity {
             if(id==1){
                 LinearLayout caption=box(false);
                 full(caption,t);gap(caption,2);
-                TextView hint=label(m.recording()==null?"Nature library":"Field recording",12,accent,false);
+                TextView hint=label(m.recording()==null?"Nature library":m.recording().ready(this)?"Field recording":"Tap to download",12,accent,false);
                 single(hint);full(caption,hint);
                 add(text,caption,0,-2,1);
             }else add(text,t,0,48,1);
@@ -286,7 +290,7 @@ public final class Home extends Activity {
             });
             if(wide)gap(pane,6);full(pane,controls);
         }
-        full(parent,pane);gap(parent,wide?12:9);
+        full(parent,pane);gap(parent,wide?12:compact?6:9);
     }
     AlertDialog.Builder dialog(String title){return new AlertDialog.Builder(this,bg==0xfff6f5f0?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert).setTitle(title);}
     interface Choice{void pick(int i);}
@@ -496,6 +500,14 @@ public final class Home extends Activity {
                 if(Player.active())Player.live.window=choices[i]*1000;
                 toast("Next loop  ·  "+choices[i]+" second crossfade");
             });
+    }
+    public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused&&Build.VERSION.SDK_INT>=30){
+            WindowInsetsController bars=getWindow().getInsetsController();
+            int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if(bars!=null)bars.setSystemBarsAppearance(bg==0xfff6f5f0?mask:0,mask);
+        }
     }
     void tile(){
         String hint="Edit your Quick Settings panel and drag Cove into it.";

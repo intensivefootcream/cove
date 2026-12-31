@@ -65,6 +65,10 @@ public class MixerProbe extends Instrumentation {
             tap("Pause");
             recordings();
             themes();
+            runOnMainSync(()->home.startActivity(new Intent(home,Shortcut.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+            SystemClock.sleep(2000);
+            if(!Player.active()||Player.clock.round()!=2)throw new AssertionError("Shortcut resume");
+            runOnMainSync(()->Player.send(home,"stop"));
             result.putString("result","MIXER PASSED");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable failure){
@@ -103,6 +107,10 @@ public class MixerProbe extends Instrumentation {
         try(FileOutputStream file=home.openFileOutput("library.png",0)){
             ui.takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,file);
         }
+        tap("Loop crossfade  ·  6 s");
+        tap("12 seconds");
+        if(Player.cross(home)!=12)throw new AssertionError("Crossfade setting");
+        tap("High pines");
         tap("High pines");
         SystemClock.sleep(450);
         if(Mix.load(home).scene!=6)throw new AssertionError("Recording selection was lost");
@@ -147,7 +155,7 @@ public class MixerProbe extends Instrumentation {
         });
         SystemClock.sleep(1200);
         if(!Player.clock.onBreak()||Player.live.phaseLevel!=.25f)throw new AssertionError("Auto break");
-        capture("break");
+        SystemClock.sleep(1600);capture("break");
         tap("Session timer");tap("Start next round");SystemClock.sleep(450);
         if(Player.clock.round()!=2||Player.clock.onBreak())throw new AssertionError("Skip");
         tap("Pause");

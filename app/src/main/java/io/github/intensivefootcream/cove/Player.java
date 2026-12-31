@@ -50,6 +50,7 @@ public final class Player extends Service {
         if(!active())return;
         boolean refresh=!live.mix.title.equals(m.title)||!live.mix.summary().equals(m.summary());
         live.setMix(m);
+        if(live.current==null&&m.output(1)>0)live.nature();
         if(refresh)live.publish();
     }
     final Handler h=new Handler(Looper.getMainLooper());
@@ -191,6 +192,7 @@ public final class Player extends Service {
     }
     void nature(){
         Field f=mix.recording();
+        if(f!=null&&!f.ready(this)&&mix.output(1)==0)f=null;
         if(current==f)return;
         releaseField();
         if(f==null)return;

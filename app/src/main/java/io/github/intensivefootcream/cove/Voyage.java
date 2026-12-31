@@ -53,7 +53,7 @@ final class Voyage extends View {
             line(c,Color.argb((int)(76+65*v),255,236,190),1,x,y,x+8+6*v,y);
         }
         if(!quiet){
-            float a=191,b=310,y=wide?176:165;
+            float a=209,b=314,y=wide?176:165;
             for(int i=0;i<=12;i++){
                 p.setColor(i/12f<=progress?0xffacf4e0:0xaaffecd1);
                 c.drawCircle(a+(b-a)*i/12,y+4,1.3f,p);

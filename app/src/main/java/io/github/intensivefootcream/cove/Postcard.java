@@ -15,9 +15,10 @@ final class Postcard extends View {
         {0xff408777,0xffffda8b,0xff164450},{0xff505eaf,0xffffb1a1,0xff35487d},
         {0xff412650,0xffdc6556,0xff211d38},{0xff735481,0xffe6aca4,0xff3b3453},
         {0xff315f63,0xffd9e3aa,0xff163844},{0xff10234c,0xff6474b3,0xff162442},
-        {0xff242545,0xffb392b0,0xff262641},{0xff5ebec3,0xff1a5270,0xff173550}};
-    Postcard(Home h,int scene){
-        super(h);id=scene-5;setBackground(h.shape(h.bg,15));setClipToOutline(true);
+        {0xff242545,0xffb392b0,0xff262641},{0xff5ebec3,0xff1a5270,0xff173550},
+        {0xff176576,0xffbee5b2,0xff163d53}};
+    Postcard(Home h,Mix a){
+        super(h);id=a.scene==8&&a.color==3?12:a.scene-5;setBackground(h.shape(h.bg,15));setClipToOutline(true);
     }
     void tri(int col,float x,float y,float a,float b,float q,float r){
         p.setColor(col);path.rewind();path.moveTo(x,y);path.lineTo(a,b);path.lineTo(q,r);path.close();c.drawPath(path,p);
@@ -67,9 +68,15 @@ final class Postcard extends View {
                 tri(0xffffeda4,44,80,50,57,58,80);p.setColor(0xffffbd68);c.drawRoundRect(30,82,69,86,2,2,p);
             }
             if(id==10){tri(0xffffeecc,56,16,36,47,51,46);tri(0xffffeecc,44,41,60,40,39,72);}
-            if(id==3||id==7||id==10){
+            if(id==3||id==7||id==10||id==12){
                 p.setColor(0x88def4ff);p.setStrokeWidth(1.25f);for(int i=0;i<52;i++){
                     int x=r.nextInt(110),y=r.nextInt(100);c.drawLine(x,y,x-3,y+8,p);
+                }
+                if(id==12){
+                    p.setColor(0xffb65549);c.drawRect(25,62,69,83,p);
+                    tri(0xff622f39,19,64,47,45,75,64);
+                    p.setColor(0xffffe39b);c.drawRect(34,68,42,76,p);c.drawRect(53,68,61,76,p);
+                    pine(ink,78,87,46);
                 }
                 if(id==7){p.setColor(ink);c.drawRect(47,0,51,100,p);c.drawRect(0,42,100,46,p);}
             }
