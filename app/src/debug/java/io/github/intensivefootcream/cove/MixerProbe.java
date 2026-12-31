@@ -27,7 +27,7 @@ public class MixerProbe extends Instrumentation {
             tap("Mixes");bounds("First five");capture("mixes");
             tap("First five");
             tap("Play");
-            waitForIdleSync();
+            runOnMainSync(()->{});
             SystemClock.sleep(900);
             verify(0,30,-1);
             tap("Mute Brown noise");
@@ -142,7 +142,7 @@ public class MixerProbe extends Instrumentation {
         tap("Loop crossfade  ·  6 s");
         tap("12 seconds");
         // sendPointerSync ends before View.performClick runs on some emulators.
-        waitForIdleSync();
+        runOnMainSync(()->{});
         for(int i=0;i<30&&Player.cross(home)!=12;i++)SystemClock.sleep(100);
         if(Player.cross(home)!=12)throw new AssertionError("Crossfade setting "+Player.cross(home));
         SystemClock.sleep(450);
@@ -200,7 +200,7 @@ public class MixerProbe extends Instrumentation {
         if(Player.active())throw new AssertionError("Players still running");
     }
     void verifyPlayers(boolean audible){
-        waitForIdleSync();SystemClock.sleep(450);
+        runOnMainSync(()->{});SystemClock.sleep(450);
         final boolean[] ok={false};
         runOnMainSync(()->{
             Player p=Player.live;
@@ -212,7 +212,7 @@ public class MixerProbe extends Instrumentation {
         Bundle info=new Bundle();info.putString("layers","Noise + file and field gain "+Player.live.fieldGain);sendStatus(1,info);
     }
     void verify(int color,int base,int solo){
-        waitForIdleSync();SystemClock.sleep(400);
+        runOnMainSync(()->{});SystemClock.sleep(400);
         Mix m=Player.active()?Player.live.mix:null;
         if(m==null)throw new AssertionError("No active player");
         if(m.scene!=6||m.color!=color||m.base!=base||m.solo!=solo||
@@ -225,6 +225,7 @@ public class MixerProbe extends Instrumentation {
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);sendPointerSync(e);e.recycle();
     }
     void tap(String name){
+        Bundle mark=new Bundle();mark.putString("tap",name);sendStatus(1,mark);
         Rect r=bounds(name);
         long now=SystemClock.uptimeMillis();
         touch(now,MotionEvent.ACTION_DOWN,r.centerX(),r.centerY());

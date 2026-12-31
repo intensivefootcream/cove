@@ -40,7 +40,8 @@ final class Voyage extends View {
             long dt=last==0?0:Math.min(50,now-last);
             phase+=dt*.001;
             progress+=(target-progress)*(1-(float)Math.exp(-dt*.007));
-            last=now;postInvalidateOnAnimation();
+            last=now;
+            if(isHardwareAccelerated())postInvalidateOnAnimation();else postInvalidateDelayed(32);
         }else last=0;
         float t=motion?(float)phase:0,w=getWidth()/420f,h=getHeight()/250f;
         c.save();c.scale(w,h);

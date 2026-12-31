@@ -12,12 +12,12 @@ adb shell settings put system screen_off_timeout 1800000
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$setting" 0; done
 adb shell wm size
 adb shell wm density
-adb shell settings put global animator_duration_scale 1
 adb install --no-incremental -r "$1"
 zip -0jq /tmp/fields.zip docs/nature/v1/01-*.ogg docs/nature/v1/02-*.ogg docs/nature/v1/03-*.ogg
 adb shell run-as "$pkg" mkdir -p files
 adb shell -T "run-as $pkg sh -c 'cat > files/fields.zip'" < /tmp/fields.zip
 python3 tests/touch.py
+adb shell settings put global animator_duration_scale 1
 adb shell pm clear "$pkg"
 adb shell am start -W -n "$pkg/.Home"
 sleep 7
@@ -30,6 +30,8 @@ adb shell dumpsys media_session > captures/media.txt
 adb shell dumpsys activity services "$pkg" > captures/service.txt
 adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/playing.png
+sleep 2
+adb exec-out screencap -p > captures/second.png
 adb logcat -d -t 1500 | grep -i cove > captures/activity.txt || true
 adb shell input tap 136 594
 sleep 3

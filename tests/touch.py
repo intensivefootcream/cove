@@ -1,7 +1,11 @@
 """Run the debug-only mixer probe on the disposable emulator."""
 import subprocess as sp
 pkg = "io.github.intensivefootcream.cove"
-output = sp.check_output(["adb","shell","am","instrument","-w",pkg+"/.MixerProbe"],timeout=180)
+try:
+    output = sp.check_output(["adb","shell","am","instrument","-w",pkg+"/.MixerProbe"],timeout=180)
+except sp.TimeoutExpired as e:
+    output=e.stdout or b""
+    sp.run(["adb","exec-out","screencap","-p"],stdout=open("captures/timeout.png","wb"))
 print(output.decode(),flush=True)
 
 for name in ['muted','library','mixes','timers','break','light','amoled','settings','widgets','live','chime','colors']:
