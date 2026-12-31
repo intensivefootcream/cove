@@ -21,9 +21,10 @@ jobs:
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Exercise all sound generators
         run: |
-          javac -d /tmp/check app/src/main/java/io/github/intensivefootcream/cove/Sound.java tests/AudioCheck.java tests/IsolationCheck.java
+          javac -d /tmp/check app/src/main/java/io/github/intensivefootcream/cove/{Sound,Session,Cross}.java tests/*.java
           java -cp /tmp/check io.github.intensivefootcream.cove.AudioCheck
           java -cp /tmp/check io.github.intensivefootcream.cove.IsolationCheck
+          java -cp /tmp/check io.github.intensivefootcream.cove.SessionCheck
       - run: gradle --no-daemon :app:assembleDebug
       - name: Smoke test on Android 15 and capture screenshots
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

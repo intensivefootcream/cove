@@ -9,7 +9,9 @@ rm -rf "$out"
 mkdir -p "$out"/{classes,generated,dex}
 sed 's/<manifest /<manifest package="io.github.intensivefootcream.cove" /' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
 aapt2 compile --dir "$src/res" -o "$out/res.zip"
-aapt2 link -I "$sdk" --manifest "$out/AndroidManifest.xml" --min-sdk-version 29 --target-sdk-version 35 --version-code 3 --version-name 1.2 --java "$out/generated" -o "$out/core.apk" "$out/res.zip"
+mkdir -p "$out/assets"
+cp docs/nature/v1/03-Country-rain.ogg "$out/assets/"
+aapt2 link -A "$out/assets" -0 ogg -I "$sdk" --manifest "$out/AndroidManifest.xml" --min-sdk-version 29 --target-sdk-version 35 --version-code 4 --version-name 1.3 --java "$out/generated" -o "$out/core.apk" "$out/res.zip"
 javac --release 8 -encoding UTF-8 -cp "$sdk" -d "$out/classes" $(find "$out/generated" "$src/java" -name '*.java')
 d8 --release --min-api 29 --lib "$sdk" --output "$out/dex" $(find "$out/classes" -name '*.class')
 zip -jq "$out/core.apk" "$out/dex/classes.dex"

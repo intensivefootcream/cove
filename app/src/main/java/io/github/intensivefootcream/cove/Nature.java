@@ -14,8 +14,8 @@ final class Nature {
     final Dialog dialog;
     final LinearLayout body;
     final ScrollView sc;
-    TextView info,recorded,builtin;
-    boolean fields=true,manage;
+    TextView info,manageButton;
+    boolean manage;
     volatile boolean cancelled;
     boolean loading;
     Nature(Home h){
@@ -26,21 +26,18 @@ final class Nature {
         h.add(bar,title,0,-2,1);
         h.add(bar,h.button("Close",h.accent,0,dialog::dismiss),-2,-2,0);
         h.full(all,bar);h.gap(all,9);
-        LinearLayout tabs=h.box(true);
-        recorded=h.button("Recordings",h.fg,0,()->select(true));
-        builtin=h.button("Generated",h.fg,0,()->select(false));
-        h.add(tabs,recorded,0,48,1);h.gap(tabs,8);h.add(tabs,builtin,0,48,1);h.full(all,tabs);
         info=h.label("",14,h.sub,false);h.pad(info,6,12);h.full(all,info);
         sc=new ScrollView(h);sc.setVerticalScrollBarEnabled(false);
         body=h.box(false);sc.addView(body);h.add(all,sc,-1,0,1);
         LinearLayout foot=h.box(true);
         TextView get=h.button("Import ZIP",h.accent,0,this::pickZip);
-        TextView manageButton=h.button("Manage",h.accent,0,()->{
+        manageButton=h.button("Manage",h.accent,0,()->{
             if(loading)return;
-            fields=true;manage=!manage;draw();
+            manage=!manage;draw();
         });
         h.add(foot,get,0,48,1);h.add(foot,manageButton,0,48,1);
         h.add(foot,h.button("Off",h.sub,0,()->choose(5)),68,48,0);
+        h.full(all,h.button("Loop crossfade  ·  "+Player.cross(h)+" s",h.accent,0,()->{dialog.dismiss();h.crossfade();}));
         h.gap(all,4);h.full(all,foot);
         dialog.setContentView(all);dialog.getWindow().setBackgroundDrawable(new ColorDrawable(0));
         dialog.setOnDismissListener(d->{cancelled=true;if(h.library==this)h.library=null;});
@@ -52,39 +49,31 @@ final class Nature {
             Math.min(h.dp(790),root.getHeight()-root.getPaddingTop()-root.getPaddingBottom()-h.dp(20)));
         draw();
     }
-    void select(boolean real){
-        if(loading)return;
-        fields=real;manage=false;draw();
-    }
-    void tab(TextView t,boolean selected){
-        t.setTextColor(selected? h.bg:h.sub);
-        h.tap(t,selected?h.accent:h.bg,18,()->select(t==recorded));t.setSelected(selected);
-    }
     void draw(){
-        tab(recorded,fields);tab(builtin,!fields);
+        manageButton.setText(manage?"Done":"Manage");
         body.removeAllViews();sc.scrollTo(0,0);
         int count=0,total=0;
-        for(Field f:Field.items)if(f.ready(h)){count++;total+=f.size;}
+        for(Field f:Field.items)if(f.ready(h)&&!f.included()){count++;total+=f.size;}
         info.setText(manage?String.format(java.util.Locale.ROOT,"%d offline  ·  %.1f MB on this device",count,total/1e6):
-            fields?"Tap a size to download and select. Saved sounds work offline.":"Made on your device. No downloads needed.");
-        if(fields){
+            "Real recordings. Tap a size to download and select. Country rain is included.");
+        {
             for(int i=0;i<Field.items.length;i++){
                 Field f=Field.items[i];
-                if(!manage||f.ready(h))row(i+6,f.name,f.length()+"  ·  "+f.detail,f);
+                if(!manage||f.ready(h)&&!f.included())row(i+6,f.name,f.length()+"  ·  "+f.detail,f);
             }
             if(manage&&count==0){
-                TextView empty=h.label("No downloads yet. Tap Recordings to explore.",15,h.sub,false);
+                TextView empty=h.label("No downloads yet. Tap Done to explore.",15,h.sub,false);
                 h.pad(empty,12,16);h.full(body,empty);
             }
             h.full(body,h.button("Recording credits  ↗",h.sub,0,()->h.open(Field.CREDITS)));
-        }else for(int i=0;i<5;i++)row(i,Sound.places[i],Sound.details[i],null);
+        }
     }
     void row(int scene,String name,String detail,Field f){
-        int art=f==null?scene:f.art;
+        int art=f.art;
         String[] glyph={"nature","water","pine","fire","water"};
         int[] shades={h.lilac,h.accent,h.accent,h.peach,h.lilac};
         int color=shades[art];
-        boolean ready=f==null||f.ready(h),selected=h.m.scene==scene;
+        boolean ready=f.ready(h),selected=h.m.scene==scene;
         LinearLayout line=h.box(true);
         h.tap(line,selected?h.tint(h.accent):h.bg,18,()->{
             if(loading)return;
@@ -98,8 +87,8 @@ final class Nature {
         h.full(labels,h.label(name,16,selected?h.accent:h.fg,true));h.gap(labels,4);
         h.full(labels,h.label(detail,13,h.sub,false));h.add(line,labels,0,-2,1);
         h.gap(line,5);
-        if(f!=null||selected){
-            String action=manage?"Remove":!ready?f.mb():selected?"Selected":"Offline";
+        {
+            String action=manage?"Remove":!ready?f.mb():selected?"Selected":f.included()?"Included":"Offline";
             TextView btn=h.label(action,12,manage?h.peach:ready?h.accent:h.fg,true);
             btn.setGravity(Gravity.CENTER);btn.setBackground(h.shape(h.tint(manage?h.peach:ready?h.accent:h.sub),12));
             h.pad(btn,6,9);h.add(line,btn,-2,-2,0);

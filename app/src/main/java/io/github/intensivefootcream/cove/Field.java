@@ -33,7 +33,8 @@ final class Field {
         this.source=source;this.art=art;this.seconds=seconds;this.size=size;this.sha=sha;
     }
     File file(Context c){return new File(c.getFilesDir(),filename);}
-    boolean ready(Context c){return file(c).length()==size;}
+    boolean included(){return this==items[2];}
+    boolean ready(Context c){return included()||file(c).length()==size;}
     String length(){return String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);}
     String mb(){return String.format(Locale.ROOT,"%.1f MB",size/1e6);}
     interface Progress{void show(int pct) throws IOException;}
@@ -62,7 +63,7 @@ final class Field {
                 if(total!=size)throw new IOException("Incomplete recording");
             }
             String hex=String.format(Locale.ROOT,"%064x",new java.math.BigInteger(1,hash.digest()));
-            if(!sha.equals(hex)||!part.renameTo(file(context)))throw new IOException("Verification failed");
+            if(!sha.equals(hex)||(!included()&&!part.renameTo(file(context))))throw new IOException("Verification failed");
         }finally{part.delete();}
     }
     // Read only exact catalogue entries. No archive path is used to write a file.

@@ -30,6 +30,7 @@ public final class Home extends Activity {
     FrameLayout root;
     TextView time,status,extend,stop;
     Glyph play;
+    Voyage voyage;
     ScrollView scroll;
     final String[] looks={"Dusk","AMOLED black","Daylight","Use device theme"};
     public void onCreate(Bundle b){
@@ -112,8 +113,8 @@ public final class Home extends Activity {
         wide=width>=800&&!quiet;small=width<365;
         int old=scroll==null?0:scroll.getScrollY();
         scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);
-        root.addView(scroll,new FrameLayout.LayoutParams(Math.min(dp(wide?1176:560),dp(width)),MATCH_PARENT,Gravity.CENTER_HORIZONTAL));
-        LinearLayout page=box(false);pad(page,wide?30:small?12:18,wide?20:8);page.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(scroll,new FrameLayout.LayoutParams(MATCH_PARENT,MATCH_PARENT,Gravity.CENTER_HORIZONTAL));
+        LinearLayout page=box(false);pad(page,wide?Math.max(28,width/24):small?12:18,wide?20:8);page.setGravity(Gravity.CENTER_VERTICAL);
         scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
         if(old>0&&!quiet)scroll.post(()->scroll.scrollTo(0,old));
         LinearLayout top=box(true);
@@ -159,6 +160,7 @@ public final class Home extends Activity {
         FrameLayout hero=new FrameLayout(this);hero.setBackground(shape(0xff152337,28));hero.setClipToOutline(true);
         int art=m.landscape();int variant=art==1?1:art==2||art==4?2:0;
         hero.addView(new Coast(this,variant),new FrameLayout.LayoutParams(-1,-1));
+        voyage=new Voyage(this);hero.addView(voyage,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout inside=box(false);pad(inside,wide?28:small?14:20,wide?27:18);hero.addView(inside,new FrameLayout.LayoutParams(-1,-1));
         status=label("READY",11,MINT,true);overline(status);full(inside,status);gap(inside,6);
         titleView=label(m.title,wide?43:32,CREAM,false);titleView.setTypeface(Typeface.SERIF);single(titleView);
@@ -174,20 +176,34 @@ public final class Home extends Activity {
         extend.setContentDescription("Add five minutes");LinearLayout.LayoutParams more=lp(48,48,0);more.leftMargin=dp(5);control.addView(extend,more);
         stop=button("End",CREAM,0xd0182a3c,()->{Player.send(this,"stop");sync();});LinearLayout.LayoutParams end=lp(52,48,0);end.leftMargin=dp(5);control.addView(stop,end);
         full(inside,control);
-        int height=quiet?340:wide?(!m.uri.isEmpty()?440:382):205;
+        int height=quiet?340:wide?(!m.uri.isEmpty()?440:382):260;
         height+=Math.max(0,Math.round((getResources().getConfiguration().fontScale-1)*110));
         add(parent,hero,-1,height,0);
     }
-    void toggle(){Player.send(this,"toggle");sync();}
+    void toggle(){
+        Field f=m.recording();
+        if(!Player.active()&&m.output(1)>0&&f!=null&&!f.ready(this)){
+            download(f,this::toggle);return;
+        }
+        Player.send(this,"toggle");sync();
+    }
     final Runnable pulse=new Runnable(){public void run(){sync();timer.postDelayed(this,450);}};
     void sync(){
         boolean playing=Player.active(),paused=!playing&&Player.rest>=0;
         long ms=Player.remaining();
-        String state=playing?"IN FOCUS":paused?"PAUSED":"READY";
+        Session clock=Player.clock;
+        boolean engaged=playing||paused;
+        long now=SystemClock.elapsedRealtime();
+        String state=engaged?((paused?"PAUSED  ·  ":"")+(quiet?"IN SESSION":clock.label())):
+            Player.finished?"SESSION COMPLETE":!quiet&&m.restMinutes>0?m.timing().toUpperCase(Locale.ROOT)+"  ·  "+m.rounds+" ROUNDS":"READY";
         if(!status.getText().equals(state))status.setText(state);
+        float route=engaged?clock.span==0?clock.elapsed(now)%3600000/3600000f:clock.progress(now):Player.finished?1:0;
+        boolean returning=engaged&&clock.onBreak();
+        if(!voyage.motion)route=(float)Math.floor(route*12)/12;
+        voyage.update(playing,returning?1-route:route,returning);
+        long seconds=ms>0?(ms+999)/1000:clock.elapsed(now)/1000;
         String value=quiet?(playing?"Playing":paused?"Resume":"Play"):
-            ms>0?String.format(Locale.ROOT,"%02d:%02d",(ms+999)/60000,(ms+999)/1000%60):
-            (ms==0||m.minutes==0?"No timer":m.minutes+" min")+"  ⌄";
+            engaged?String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60):m.timerButton()+"  ⌄";
         if(!time.getText().equals(value)){time.setText(value);time.setContentDescription(quiet?value:"Session timer, "+value);}
         time.setOnClickListener(v->{if(quiet)toggle();else duration();});
         extend.setVisibility(!quiet&&playing&&ms>0?View.VISIBLE:View.GONE);
@@ -303,14 +319,64 @@ public final class Home extends Activity {
         library=new Nature(this);library.show();
     }
     void custom(){m.title="My mix";}
+    void setTimer(int minutes,int rest,int rounds){
+        m.minutes=minutes;m.restMinutes=rest;m.rounds=rounds;apply(true);
+    }
     void duration(){
-        int[] values={5,15,25,45,60,90,0,-1};int selected=-1;
-        for(int i=0;i<values.length;i++)if(m.minutes==values[i])selected=i;
-        list(Player.active()?"Restart timer":"Session length",new String[]{"5 min · Just start","15 min","25 min","45 min","60 min","90 min","No timer","Custom duration"},null,selected,i->{
-            if(values[i]<0)input("Minutes · 1 to 720","",true,s->{
-                try{int v=Integer.parseInt(s);if(v>=1&&v<=720){m.minutes=v;apply(true);return;}}catch(Exception ignored){}
-                toast("Enter 1 to 720 minutes");
-            });else{m.minutes=values[i];apply(true);}
+        boolean skip=Player.active()&&Player.clock.cycles()&&!Player.clock.last();
+        ArrayList<String> names=new ArrayList<>(Arrays.asList("Pomodoro","Quick sprints","Deep work","Just start","Countdown","Open focus","Custom intervals"));
+        ArrayList<String> hints=new ArrayList<>(Arrays.asList(
+            "25 min focus + 5 min rest, four rounds. The final break lasts 15 min.",
+            "10 min focus + 2 min rest, three rounds.",
+            "50 min focus + 10 min rest, two rounds.",
+            "One 5-minute crossing. Stop or add five more.",
+            "15, 25, 45, 60, 90 minutes or your own length.",
+            "Count up without a deadline. One crossing per hour.",
+            "Choose focus time, break length and rounds. Cove plays more quietly during breaks."));
+        int current=m.restMinutes>0?(m.timing().equals("Pomodoro")?0:m.minutes==10&&m.restMinutes==2&&m.rounds==3?1:
+            m.minutes==50&&m.restMinutes==10&&m.rounds==2?2:6):m.minutes==5?3:m.minutes==0?5:4;
+        if(skip){names.add(0,Player.clock.onBreak()?"Start next round":"Take a break now");hints.add(0,"Skip the rest of this phase.");current++;}
+        list(Player.active()?"Change timer":"Focus timer",names.toArray(new String[0]),hints.toArray(new String[0]),current,n->{
+            switch(n-(skip?1:0)){
+                case -1:Player.send(this,"next");sync();break;
+                case 0:setTimer(25,5,4);break;
+                case 1:setTimer(10,2,3);break;
+                case 2:setTimer(50,10,2);break;
+                case 3:setTimer(5,0,1);break;
+                case 4:
+                    int[] times={15,25,45,60,90};
+                    list("Countdown",new String[]{"15 min","25 min","45 min","60 min","90 min","Custom duration"},null,-1,i->{
+                        if(i<times.length)setTimer(times[i],0,1);
+                        else input("Minutes · 1 to 720","",true,v->{
+                            try{int t=Integer.parseInt(v);if(t>=1&&t<=720){setTimer(t,0,1);return;}}catch(Exception ignored){}
+                            toast("Enter 1 to 720 minutes");
+                        });
+                    });break;
+                case 5:setTimer(0,0,1);break;
+                default:intervals();
+            }
+        });
+    }
+    void intervals(){
+        AlertDialog.Builder d=dialog("Custom intervals");
+        LinearLayout form=box(false);pad(form,24,12);
+        String[] names={"Focus · minutes","Break · minutes","Rounds"};
+        int[] values={m.minutes>0?m.minutes:25,m.restMinutes>0?m.restMinutes:5,m.restMinutes>0?m.rounds:4};
+        int[] max={720,120,24};EditText[] fields=new EditText[3];
+        for(int i=0;i<3;i++){
+            LinearLayout row=box(true);add(row,label(names[i],16,fg,true),0,-2,1);
+            EditText field=fields[i]=new EditText(d.getContext());field.setContentDescription(names[i]);
+            field.setInputType(InputType.TYPE_CLASS_NUMBER);field.setText(""+values[i]);field.setSelectAllOnFocus(true);
+            add(row,field,80,54,0);full(form,row);
+        }
+        full(form,label("Every round ends with a quieter break. In a 25 / 5 × 4 Pomodoro the last break is 15 min.",14,sub,false));
+        AlertDialog a=d.setView(form).setPositiveButton("Use timer",null).setNegativeButton("Cancel",null).show();
+        a.getButton(-1).setOnClickListener(v->{
+            for(int i=0;i<3;i++){
+                try{values[i]=Integer.parseInt(fields[i].getText().toString());}catch(Exception e){values[i]=0;}
+                if(values[i]<1||values[i]>max[i]){fields[i].setError("Enter 1 to "+max[i]);fields[i].requestFocus();return;}
+            }
+            a.dismiss();setTimer(values[0],values[1],values[2]);
         });
     }
     interface Answer{void accept(String s);}
@@ -335,37 +401,26 @@ public final class Home extends Activity {
             else save.run();
         });
     }
-    Mix preset(String title,int color,int scene,int base,int nature,int minutes){
-        Mix a=new Mix();a.title=title;a.color=color;a.scene=scene;a.base=base;a.nature=nature;a.minutes=minutes;return a;
-    }
-    void presets(){
-        ArrayList<Mix> items=new ArrayList<>();ArrayList<String> keys=new ArrayList<>();
-        for(String key:prefs.getAll().keySet())if(key.startsWith("saved."))keys.add(key);
-        Collections.sort(keys);
-        for(String k:keys)items.add(new Mix(prefs.getString(k,"{}")));
-        items.add(new Mix());items.add(preset("First five",0,2,47,25,5));items.add(preset("Low tide",0,1,44,48,45));
-        items.add(preset("By the fire",3,3,28,44,25));items.add(preset("River walk",8,4,0,50,0));
-        String[] names=new String[items.size()+(keys.isEmpty()?0:1)],desc=new String[names.length];
-        for(int i=0;i<items.size();i++){
-            Mix a=items.get(i);names[i]=a.title+(i<keys.size()?"  ·  Saved":"");
-            desc[i]=a.summary()+"  ·  "+(a.minutes==0?"No timer":a.minutes+" min");
-        }
-        if(!keys.isEmpty()){names[items.size()]="Delete a mix";desc[items.size()]="Only your saved mixes can be deleted.";}
-        list("Mixes",names,desc,-1,i->{
-            if(i==items.size()){
-                String[] saved=new String[keys.size()];for(int j=0;j<saved.length;j++)saved[j]=keys.get(j).substring(6);
-                list("Delete a mix",saved,null,-1,j->dialog("Delete "+saved[j]+"?").setPositiveButton("Delete",(x,y)->{
-                    prefs.edit().remove(keys.get(j)).apply();cleanGrants();}).setNegativeButton("Cancel",null).show());
-                return;
-            }
-            Field clip=items.get(i).recording();
-            if(clip!=null&&!clip.ready(this)){
-                toast("Download "+clip.name+" first, then reopen this mix.");
-                nature();return;
-            }
-            if(!items.get(i).uri.equals(m.uri))Player.position=0;
-            m=items.get(i);apply(true);cleanGrants();
-        });
+    void presets(){new CollectionView(this).show();}
+    void download(Field f,Runnable done){
+        dialog("Download "+f.name+"?").setMessage(f.mb()+" from GitHub. Then it works offline.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Download",(d,w)->{
+                AlertDialog progress=dialog(f.name).setMessage("Downloading…").setNegativeButton("Cancel",null).show();
+                java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
+                progress.setOnDismissListener(x->cancelled.set(true));
+                pool.execute(()->{
+                    try{
+                        f.download(this,pct->{
+                            if(cancelled.get())throw new java.io.InterruptedIOException();
+                            post(()->{if(progress.isShowing())progress.setMessage("Downloading  ·  "+pct+"%");});
+                        });
+                        post(()->{if(progress.isShowing()){
+                            boolean here=progress.getWindow().getDecorView().hasWindowFocus();
+                            progress.dismiss();if(here)done.run();else toast(f.name+" saved");
+                        }});
+                    }catch(Exception e){post(()->{if(progress.isShowing()){progress.dismiss();toast("Download failed. Try Import ZIP in Nature library.");}});}
+                });
+            }).show();
     }
     void songs(){
         list("Music layer",new String[]{"Choose audio file","Play alongside another app","Remove music"},
@@ -401,25 +456,29 @@ public final class Home extends Activity {
     void guide(){
         list("Sound guide",new String[]{"Try five minutes","Explore noise colours","Try nature","Less on screen","Focus and ADHD","Listening comfort"},
             new String[]{"Start Rainy desk and write one small action. Try five minutes. Tap a speaker to mute or restore a layer. Solo isolates a sound. Exit restores the mix. Changing colour keeps a muted layer silent.",
-            "Compare nine textures, from deep brown to silence. Select one to use it.","Choose a field recording or a generated sound. Tap a download size to save that sound for offline use. Your music layer stays free.",
+            "Compare nine textures, from deep brown to silence. Select one to use it.","Country rain is included. Tap a download size to save that sound for offline use. Your music layer stays free.",
             "Use Focus view or the corners icon at the top to hide settings, sliders and countdown. Space toggles playback in DeX.",
             "A review found small task benefits from white or pink noise in some young people with ADHD. No brown noise studies qualified. Use what works for you. Tap for the research.",
             "Start with low device volume and take breaks. Slider percentages show mix levels, not sound pressure at your ears. Tap for WHO guidance."},-1,i->{
-            if(i==0){m.minutes=5;apply(true);}else if(i==1)noise();else if(i==2)nature();else if(i==3){quiet=true;redraw();}
+            if(i==0){setTimer(5,0,1);}else if(i==1)noise();else if(i==2)nature();else if(i==3){quiet=true;redraw();}
             else open(i==4?"https://pubmed.ncbi.nlm.nih.gov/38428577/":"https://cdn.who.int/media/docs/default-source/ncds/tips-for-safe-listening.pdf");
         });
     }
     void settings(){
         PackageManager pm=getPackageManager();ComponentName toggle=new ComponentName(this,Toggle.class);
         boolean enabled=pm.getComponentEnabledSetting(toggle)==PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-        list("Settings",new String[]{"Appearance","Add Quick Settings tile","Aster shortcut","Automatic updates","Check now","About Cove"},
-            new String[]{looks[prefs.getInt("look",0)],"Play or pause from your quick panel.",enabled?"On  ·  Cove Toggle":"Off  ·  Add a separate launcher action.",
-            updates.modes[updates.mode()],"Version "+updates.current+"  ·  Check GitHub for a signed update.","Privacy, controls and source code"},-1,i->{
+        list("Settings",new String[]{"Appearance","Add Quick Settings tile","Aster launcher icon","Automatic updates","Check now","About Cove","Gentle motion","Nature crossfade"},
+            new String[]{looks[prefs.getInt("look",0)],"Play or pause from your quick panel.",enabled?"On  ·  Cove Toggle":"Off  ·  Long-press Cove for Play / Pause.",
+            updates.modes[updates.mode()],"Version "+updates.current+"  ·  Check GitHub for a signed update.","Privacy, controls and source code",
+            (prefs.getBoolean("motion",true)?"On":"Off")+"  ·  Birds, waves and a bobbing boat.",
+            Player.cross(this)+" seconds  ·  Blend the end into the beginning."},-1,i->{
             switch(i){
+                case 6:list("Gentle motion",new String[]{"On","Off"},new String[]{"Animate the coast during playback when Android allows motion.","Still scenery. The boat marks progress in steps."},prefs.getBoolean("motion",true)?0:1,n->{prefs.edit().putBoolean("motion",n==0).apply();redraw();});break;
+                case 7:crossfade();break;
                 case 0:list("Appearance",looks,null,prefs.getInt("look",0),j->{prefs.edit().putInt("look",j).apply();redraw();});break;
                 case 1:tile();break;
-                case 2:dialog("Cove Toggle").setMessage("This adds a second icon to your launcher. Reopen Aster, search for Cove Toggle and long-press the result. Choose Set alias and enter focus. Then type focus and press Enter to play or pause.")
-                    .setPositiveButton(enabled?"Disable":"Enable",(x,y)->{pm.setComponentEnabledSetting(toggle,enabled?2:1,PackageManager.DONT_KILL_APP);toast(enabled?"Shortcut removed":"Reopen Aster and search for Cove Toggle");})
+                case 2:dialog("Cove Toggle").setMessage("Cove works with one icon. Long-press it for Play / Pause. Only enable the second icon if you want a direct Aster alias. Reopen Aster, search for Cove Toggle and long-press the result. Choose Set alias and enter focus. Then type focus and press Enter to play or pause.")
+                    .setPositiveButton(enabled?"Hide icon":"Add icon",(x,y)->{pm.setComponentEnabledSetting(toggle,enabled?2:1,PackageManager.DONT_KILL_APP);toast(enabled?"Shortcut removed":"Reopen Aster and search for Cove Toggle");})
                     .setNegativeButton("Close",null).show();break;
                 case 3:updates.choose();break;
                 case 4:updates.check(true);break;
@@ -427,6 +486,16 @@ public final class Home extends Activity {
                     .setPositiveButton("Close",null).setNeutralButton("Source",(a,b)->open("https://github.com/intensivefootcream/cove")).show();
             }
         });
+    }
+    void crossfade(){
+        int[] choices={2,6,12};
+        list("Nature crossfade",new String[]{"2 seconds","6 seconds","12 seconds"},
+            new String[]{"Short blend for distinct sounds like birds.","Balanced overlap for most recordings.","Long blend for wind, rain and waves."},
+            Player.cross(this)==2?0:Player.cross(this)==6?1:2,i->{
+                prefs.edit().putInt("cross",choices[i]).apply();
+                if(Player.active())Player.live.window=choices[i]*1000;
+                toast("Next loop  ·  "+choices[i]+" second crossfade");
+            });
     }
     void tile(){
         String hint="Edit your Quick Settings panel and drag Cove into it.";

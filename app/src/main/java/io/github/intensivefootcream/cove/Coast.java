@@ -78,12 +78,6 @@ final class Coast extends View {
         c.save();c.scale(420f*getHeight()/getWidth()/250f,1,272,104);c.drawCircle(272,104,25,p);c.restore();
         color(0x33ffdbaf);
         for(int i=0;i<19;i++){float x=rand()*420,y=78+rand()*53;c.drawOval(x,y,x+12+rand()*68,y+rand()*2,p);}
-        color(0xff29334b);p.setStrokeWidth(1.2f);
-        for(int i=0;i<4;i++){
-            float x=210+rand()*36,y=78+rand()*19;
-            path.reset();path.moveTo(x-5,y-2);path.quadTo(x-2,y-2,x,y+1);
-            path.quadTo(x+2,y-3,x+5,y-3);path.quadTo(x+2,y-2,x,y+2);path.close();c.drawPath(path,p);
-        }
         hill(variant==2?0xff609996:0xff966884,135,54,30,0);
         hill(variant==2?0xff306070:0xff555078,147,65,58,0);
         hill(0xff283a54,157,44,37,14);

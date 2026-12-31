@@ -12,6 +12,10 @@ import java.util.Objects;
 /** Main thread owns transport and MediaPlayer. The audio writer only reads snapshots. */
 public final class Player extends Service {
     static Player live;
+    static final Session clock=new Session();
+    static boolean finished;
+    volatile float phaseLevel=1;
+    volatile long fadeMs=12000;
     static long rest=-1;
     static int position;
     static boolean active(){return live!=null&&live.running;}
@@ -20,7 +24,7 @@ public final class Player extends Service {
     }
     static void send(Context c,String action){
         if(active()){live.command(action);return;}
-        if("stop".equals(action)){rest=-1;position=0;pausedField=null;return;}
+        if("stop".equals(action)){finished=false;rest=-1;position=0;pausedField=null;return;}
         if(!"toggle".equals(action)&&!"play".equals(action))return;
         if(!Mix.load(c).audible()){say(c,"Turn up a sound or choose a song in Cove");return;}
         try{c.startForegroundService(new Intent(c,Player.class).setAction("play"));}
@@ -28,12 +32,12 @@ public final class Player extends Service {
     }
     static void say(Context c,String text){Toast.makeText(c,text,Toast.LENGTH_SHORT).show();}
     static void edit(Mix m,boolean reset){
-        if(reset)rest=-1;
+        if(reset){rest=-1;finished=false;}
         if(reset||m.recording()!=pausedField)pausedField=null;
         if(active()){
             boolean changed=live.mix.alongside!=m.alongside;
             live.setMix(m);
-            if(reset)live.setEnd(m.minutes*60000L);
+            if(reset)live.resetClock();
             if(changed&&!live.focus())return;
             live.nature();if(live.running)live.music();live.publish();
         }
@@ -79,13 +83,26 @@ public final class Player extends Service {
         if(Build.VERSION.SDK_INT>=33)registerReceiver(unplug,filter,RECEIVER_EXPORTED);else registerReceiver(unplug,filter);
     }
     public IBinder onBind(Intent intent){return null;}
-    void setEnd(long ms){until=ms<=0?0:SystemClock.elapsedRealtime()+ms;}
+    void resetClock(){
+        clock.start(mix.minutes,mix.restMinutes,mix.rounds,SystemClock.elapsedRealtime());
+        syncClock();
+    }
+    void syncClock(){
+        phaseLevel=clock.onBreak()?.25f:1;
+        fadeMs=clock.cycles()?3000:12000;
+        until=clock.span>0?clock.anchor+clock.span:0;
+    }
+    void phaseChanged(){
+        started=SystemClock.elapsedRealtime();syncClock();volumes();publish();say(this,clock.label());
+    }
     public int onStartCommand(Intent intent,int flags,int id){
         String action=intent==null?"stop":intent.getAction();
         if(running){command(action);return START_NOT_STICKY;}
         if(!"play".equals(action)){stopSelf();return START_NOT_STICKY;}
         mix=Mix.load(this);running=true;started=SystemClock.elapsedRealtime();
-        setEnd(rest<0?mix.minutes*60000L:rest);rest=-1;
+        finished=false;
+        if(rest<0)resetClock();else{clock.resume(started);syncClock();}
+        rest=-1;
         publish();
         if(!focus())return START_NOT_STICKY;
         if(!wake.isHeld())wake.acquire();
@@ -99,7 +116,8 @@ public final class Player extends Service {
     void command(String action){
         if("pause".equals(action)||"toggle".equals(action))end(true);
         else if("stop".equals(action))end(false);
-        else if("extend".equals(action)&&until!=0){until+=300000;publish();}
+        else if("extend".equals(action)&&until!=0){clock.extend();syncClock();publish();}
+        else if("next".equals(action)&&clock.next(SystemClock.elapsedRealtime()))phaseChanged();
     }
     boolean focus(){
         AudioManager am=getSystemService(AudioManager.class);
@@ -115,14 +133,15 @@ public final class Player extends Service {
     }
     void publish(){
         if(!running)return;
+        String heading=clock.cycles()?mix.title+"  ·  "+clock.label():mix.title;
         long actions=PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_STOP;
-        session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,mix.title)
+        session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,heading)
             .putString(MediaMetadata.METADATA_KEY_ARTIST,mix.summary()).build());
         session.setPlaybackState(new PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING,PlaybackState.PLAYBACK_POSITION_UNKNOWN,1).setActions(actions).build());
         session.setActive(true);
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,Home.class),PendingIntent.FLAG_IMMUTABLE);
         session.setSessionActivity(open);
-        Notification.Builder b=new Notification.Builder(this,"audio").setContentTitle(mix.title).setContentText(mix.summary())
+        Notification.Builder b=new Notification.Builder(this,"audio").setContentTitle(heading).setContentText(mix.summary())
             .setSmallIcon(R.drawable.wave).setOnlyAlertOnce(true).setContentIntent(open).setOngoing(true)
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1))
             .addAction(android.R.drawable.ic_media_pause,"Pause",action("pause"))
@@ -132,7 +151,11 @@ public final class Player extends Service {
         Panel.refresh();
     }
     // Field recordings have their own decoder. A song can play at the same time.
-    MediaPlayer fieldPlayer;
+    MediaPlayer fieldPlayer,standby;
+    boolean primed,overlap;
+    int window,blendMs,loops;
+    float blend;
+    static int cross(Context c){return Mix.prefs(c).getInt("cross",6);}
     Field current;
     boolean fieldReady;
     float fieldGain;
@@ -141,6 +164,8 @@ public final class Player extends Service {
     long fieldStarted;
     void releaseField(){
         fieldReady=false;fieldGain=0;current=null;
+        if(standby!=null){standby.release();standby=null;}
+        blend=0;overlap=primed=false;
         if(fieldPlayer!=null){fieldPlayer.release();fieldPlayer=null;}
     }
     void fieldError(){
@@ -156,7 +181,12 @@ public final class Player extends Service {
         if(fieldReady&&current==mix.recording()){
             float rise=Math.min(1,(SystemClock.elapsedRealtime()-fieldStarted)/360f);
             fieldGain=fade*rise*mix.output(1)*.0095f;
-            fieldPlayer.setVolume(fieldGain,fieldGain);
+            float tail=fieldGain*Cross.tail(blend);
+            fieldPlayer.setVolume(tail,tail);
+            if(overlap){
+                float head=fieldGain*Cross.head(blend);
+                standby.setVolume(head,head);
+            }
         }
     }
     void nature(){
@@ -167,25 +197,62 @@ public final class Player extends Service {
         current=f;
         final int seek=pausedField==f?fieldPosition:0;
         pausedField=null;fieldPosition=0;
+        window=cross(this)*1000;
         try{
             if(!f.ready(this))throw new java.io.IOException();
-            MediaPlayer player=new MediaPlayer();fieldPlayer=player;
-            player.setAudioAttributes(attrs);
-            try(java.io.FileInputStream input=new java.io.FileInputStream(f.file(this))){
-                player.setDataSource(input.getFD());
-            }
-            player.setLooping(true);player.setVolume(0,0);
-            player.setOnErrorListener((p,a,b)->{if(p==fieldPlayer)fieldError();return true;});
-            player.setOnPreparedListener(p->{
-                if(p!=fieldPlayer||!running)return;
-                try{
-                    if(seek>0)p.seekTo(seek);
-                    fieldStarted=SystemClock.elapsedRealtime();fieldReady=true;
-                    p.start();volumes();
-                }catch(Exception e){fieldError();}
-            });
-            player.prepareAsync();
+            prepareField(f,false,seek);
         }catch(Exception e){fieldError();}
+    }
+    void prepareField(Field f,boolean next,int seek)throws Exception{
+        MediaPlayer player=new MediaPlayer();
+        if(next)standby=player;else fieldPlayer=player;
+        player.setAudioAttributes(attrs);
+        if(f.included()){
+            try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f.filename)){
+                player.setDataSource(fd.getFileDescriptor(),fd.getStartOffset(),fd.getLength());
+            }
+        }else try(java.io.FileInputStream input=new java.io.FileInputStream(f.file(this))){
+            player.setDataSource(input.getFD());
+        }
+        player.setVolume(0,0);
+        player.setOnErrorListener((p,a,b)->{if(p==fieldPlayer||p==standby)fieldError();return true;});
+        player.setOnCompletionListener(p->{
+            if(p==fieldPlayer&&running){
+                try{handoff();}catch(Exception e){fieldError();}
+            }
+        });
+        player.setOnPreparedListener(p->{
+            if(!running)return;
+            if(p==standby){primed=true;return;}
+            if(p!=fieldPlayer)return;
+            try{
+                if(seek>0)p.seekTo(seek,MediaPlayer.SEEK_CLOSEST);
+                fieldStarted=SystemClock.elapsedRealtime();fieldReady=true;
+                p.start();volumes();prepareField(f,true,0);
+            }catch(Exception e){fieldError();}
+        });
+        player.prepareAsync();
+    }
+    // Keep an independent decoder cued. Use the actual playhead so that stalls
+    // and a resumed session cannot shift the join. Leave 160 ms of end padding.
+    void blendField()throws Exception{
+        if(!primed||!fieldReady)return;
+        int left=fieldPlayer.getDuration()-fieldPlayer.getCurrentPosition()-160;
+        if(!overlap&&left<=window){
+            blendMs=Math.max(1,left);
+            standby.start();overlap=true;
+        }
+        if(!overlap)return;
+        blend=Math.max(blend,Math.min(1,1-left/(float)blendMs));
+        if(left<=0)handoff();
+    }
+    void handoff()throws Exception{
+        if(!primed)throw new java.io.IOException();
+        if(!overlap)standby.start();
+        MediaPlayer old=fieldPlayer;
+        fieldPlayer=standby;standby=null;primed=overlap=false;blend=0;loops++;
+        old.release();volumes();
+        prepareField(current,true,0);
     }
     void releaseSong(){if(mp!=null){mp.release();mp=null;}ready=false;}
     void broken(){
@@ -210,14 +277,19 @@ public final class Player extends Service {
     }
     float gain(){
         long now=SystemClock.elapsedRealtime();
-        return Math.max(0,Math.min(1,Math.min((now-started)/850f,until==0?1:(until-now)/12000f)));
+        return phaseLevel*Math.max(0,Math.min(1,Math.min((now-started)/850f,until==0?1:(until-now)/(float)fadeMs)));
     }
     final Runnable tick=new Runnable(){
         public void run(){
             if(!running)return;
-            if(until!=0&&SystemClock.elapsedRealtime()>=until){end(false);return;}
+            long now=SystemClock.elapsedRealtime();
+            if(until!=0&&now>=until){
+                if(!clock.advance(now)){finished=true;end(false);return;}
+                phaseChanged();
+            }
+            try{blendField();}catch(Exception e){fieldError();return;}
             volumes();
-            h.postDelayed(this,ready||fieldPlayer!=null?60:250);
+            h.postDelayed(this,overlap?22:ready||fieldPlayer!=null?95:220);
         }
     };
     void render(int token){
@@ -229,19 +301,16 @@ public final class Player extends Service {
                 .setAudioFormat(new AudioFormat.Builder().setEncoding(pcm).setSampleRate(Sound.RATE).setChannelMask(stereo).build())
                 .setBufferSizeInBytes(Math.max(8192,AudioTrack.getMinBufferSize(Sound.RATE,stereo,pcm))).build();
             Sound l=new Sound(45671231),r=new Sound(3891217);
-            short[] wave=new short[1024];double time=0;
+            short[] wave=new short[1024];
             track.play();
             while(running&&generation==token){
                 Mix m=mix;float g=gain()*.01f;
-                int generated=m.scene<5?m.scene:5;
-                float nature=generated==5?0:m.output(1)*g;
-                l.levels(m.color,generated,m.output(0)*g,nature,time);
-                r.levels(m.color,generated,m.output(0)*g,nature,time);
+                l.levels(m.color,m.output(0)*g);
+                r.levels(m.color,m.output(0)*g);
                 for(int i=0;i<wave.length;){
                     float a=l.next(),b=r.next();
                     wave[i++]=Sound.pcm(.79f*a+.31f*b);wave[i++]=Sound.pcm(.79f*b+.31f*a);
                 }
-                time+=512.0/Sound.RATE;
                 int offset=0;
                 while(offset<wave.length&&running&&generation==token){
                     int written=track.write(wave,offset,wave.length-offset);
@@ -255,10 +324,11 @@ public final class Player extends Service {
     }
     void end(boolean pause){
         if(!running)return;
+        if(pause)clock.pause(SystemClock.elapsedRealtime());
         rest=pause?remaining():-1;position=0;
         if(ready&&pause)try{position=mp.getCurrentPosition();}catch(Exception ignored){}
         pausedField=pause?current:null;fieldPosition=0;
-        if(fieldReady&&pause)try{fieldPosition=fieldPlayer.getCurrentPosition();}catch(Exception ignored){}
+        if(fieldReady&&pause)try{fieldPosition=(overlap&&blend>=.5f?standby:fieldPlayer).getCurrentPosition();}catch(Exception ignored){}
         releaseField();
         running=false;generation++;
         h.removeCallbacks(tick);releaseSong();loaded="";

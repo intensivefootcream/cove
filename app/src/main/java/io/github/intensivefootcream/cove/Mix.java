@@ -4,12 +4,13 @@ import android.content.*;
 import org.json.*;
 
 final class Mix {
-    int color=1,scene=0,base=54,nature=34,music=25,minutes=25;
+    int color=1,scene=8,base=32,nature=53,music=25,minutes=25,restMinutes=0,rounds=1;
     String uri="",song="",title="Rainy desk";
     boolean alongside;
     int lastBase=44,lastNature=34,lastMusic=25,solo=-1;
     Mix(){}
     Mix(Mix from){
+        restMinutes=from.restMinutes;rounds=from.rounds;
         color=from.color;scene=from.scene;base=from.base;nature=from.nature;
         music=from.music;minutes=from.minutes;uri=from.uri;song=from.song;
         title=from.title;alongside=from.alongside;solo=from.solo;
@@ -42,7 +43,10 @@ final class Mix {
     Mix(String json){
         try{
             JSONObject o=new JSONObject(json);
-            color=o.getInt("c");scene=o.getInt("s");if(scene<0||scene>=6+Field.items.length)scene=5;base=o.getInt("b");nature=o.getInt("n");
+            color=o.getInt("c");scene=o.getInt("s");
+            if(scene>=0&&scene<5)scene=new int[]{8,10,6,11,9}[scene];
+            if(scene<0||scene>=6+Field.items.length)scene=5;base=o.getInt("b");nature=o.getInt("n");
+            restMinutes=o.optInt("rest",0);rounds=o.optInt("rounds",1);
             music=o.getInt("m");minutes=o.getInt("t");uri=o.getString("u");song=o.getString("f");
             lastBase=o.optInt("lb",44);lastNature=o.optInt("ln",34);lastMusic=o.optInt("lm",25);
             solo=o.optInt("solo",-1);title=o.getString("title");alongside=o.optBoolean("also");
@@ -50,15 +54,21 @@ final class Mix {
     }
     public String toString(){
         try{return new JSONObject().put("c",color).put("s",scene).put("b",base).put("n",nature)
-            .put("m",music).put("t",minutes).put("u",uri).put("f",song).put("title",title).put("also",alongside)
+            .put("m",music).put("t",minutes).put("rest",restMinutes).put("rounds",rounds).put("u",uri).put("f",song).put("title",title).put("also",alongside)
             .put("lb",lastBase).put("ln",lastNature).put("lm",lastMusic).put("solo",solo).toString();}
         catch(JSONException e){throw new AssertionError(e);}
     }
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("cove",0);}
     static Mix load(Context c){return new Mix(prefs(c).getString("mix","{}"));}
     void save(Context c){prefs(c).edit().putString("mix",toString()).apply();}
+    String timing(){
+        if(restMinutes==0)return minutes==0?"Open focus":minutes+" min";
+        if(minutes==25&&restMinutes==5&&rounds==4)return "Pomodoro";
+        return minutes+" / "+restMinutes+" × "+rounds;
+    }
+    String timerButton(){return restMinutes==0?timing():minutes+" / "+restMinutes+" min";}
     Field recording(){return Field.from(scene);}
-    String natureName(){return recording()!=null?recording().name:Sound.places[scene];}
+    String natureName(){return recording()!=null?recording().name:"Off";}
     int landscape(){return recording()!=null?recording().art:scene;}
     boolean audible(){return output(0)+output(1)+output(2)>0;}
     String summary(){

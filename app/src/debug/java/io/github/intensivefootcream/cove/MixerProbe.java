@@ -19,16 +19,19 @@ public class MixerProbe extends Instrumentation {
         try {
             home=(Home)startActivitySync(new Intent(getTargetContext(),Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             ui=getUiAutomation();
-            if(bounds("Soft rain").width()<home.dp(52)||bounds("Nature library").width()<home.dp(70))
+            if(bounds("Country rain").width()<home.dp(52)||bounds("Field recording").width()<home.dp(70))
                 throw new AssertionError("Nature caption collapsed");
-            tap("Mixes");
+        try(FileInputStream in=home.openFileInput("fields.zip")){
+            if(Field.unpack(home,in,v->{})!=3)throw new AssertionError("Package count");
+        }
+            tap("Mixes");bounds("First five");capture("mixes");
             tap("First five");
             tap("Play");
             waitForIdleSync();
             SystemClock.sleep(900);
-            verify(0,47,-1);
+            verify(0,30,-1);
             tap("Mute Brown noise");
-            Rect bar=bounds("Pine wind level");
+            Rect bar=bounds("High pines level");
             int x=bar.centerX(),y=bar.centerY();
             long t=SystemClock.uptimeMillis();
             touch(t,MotionEvent.ACTION_DOWN,x,y);
@@ -51,16 +54,17 @@ public class MixerProbe extends Instrumentation {
             tap("Exit solo");
             verify(2,0,-1);
             tap("Unmute White noise");
-            verify(2,47,-1);
+            verify(2,30,-1);
             tap("Solo White noise");
-            verify(2,47,0);
+            verify(2,30,0);
             tap("White noise");
             tap("Brown");
-            verify(0,47,0);
+            verify(0,30,0);
             tap("Exit solo");
-            verify(0,47,-1);
+            verify(0,30,-1);
             tap("Pause");
             recordings();
+            themes();
             result.putString("result","MIXER PASSED");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable failure){
@@ -68,18 +72,33 @@ public class MixerProbe extends Instrumentation {
             finish(Activity.RESULT_CANCELED,result);
         }
     }
+    void capture(String name)throws Exception{
+        SystemClock.sleep(450);
+        try(FileOutputStream file=home.openFileOutput(name+".png",0)){
+            ui.takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,file);
+        }
+    }
+    void themes()throws Exception{
+        for(int look:new int[]{2,1}){
+            runOnMainSync(()->{home.prefs.edit().putInt("look",look).apply();home.redraw();});
+            capture(look==2?"light":"amoled");
+        }
+        // Verify all five synthetic scene IDs from previous releases migrate.
+        int[] mapped={8,10,6,11,9};
+        for(int i=0;i<5;i++){
+            Mix old=new Mix();old.scene=i;
+            if(new Mix(old.toString()).scene!=mapped[i])throw new AssertionError("Migration "+i);
+        }
+    }
     void recordings() throws Exception {
         SystemClock.sleep(650);
-        try(FileInputStream in=home.openFileInput("fields.zip")){
-            if(Field.unpack(home,in,v->{})!=2)throw new AssertionError("Package count");
-        }
         // A bad download must not clobber a known good file.
         try{
             Field.items[0].store(home,new ByteArrayInputStream(new byte[8]),v->{});
             throw new AssertionError("Short file accepted");
         }catch(IOException expected){}
         if(!Field.items[0].ready(home))throw new AssertionError("Lost recording");
-        tap("Pine wind");
+        tap("High pines");
         bounds("High pines");
         try(FileOutputStream file=home.openFileOutput("library.png",0)){
             ui.takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,file);
@@ -89,11 +108,27 @@ public class MixerProbe extends Instrumentation {
         if(Mix.load(home).scene!=6)throw new AssertionError("Recording selection was lost");
         // A second CC0 recording stands in for a user-selected file in the song decoder.
         runOnMainSync(()->{
-            home.m.uri=android.net.Uri.fromFile(Field.items[2].file(home)).toString();
-            home.m.song="Country rain";home.apply(false);
+            home.m.uri=android.net.Uri.fromFile(Field.items[1].file(home)).toString();
+            home.m.song="Island wind";home.apply(false);
         });
         tap("Resume");
         SystemClock.sleep(2100);
+        verifyPlayers(true);
+        // Seek to the real end so the two decoders overlap and swap roles.
+        runOnMainSync(()->{
+            Player p=Player.live;
+            p.fieldPlayer.seekTo(p.fieldPlayer.getDuration()-4800,android.media.MediaPlayer.SEEK_CLOSEST);
+        });
+        boolean[] joined={false,false};
+        for(int i=0;i<65&&!joined[1];i++){
+            SystemClock.sleep(165);
+            runOnMainSync(()->{
+                Player p=Player.live;
+                if(p.overlap&&p.standby.isPlaying()&&p.fieldPlayer.isPlaying()&&p.blend>0)joined[0]=true;
+                if(p.loops>0&&p.fieldPlayer.isPlaying())joined[1]=true;
+            });
+        }
+        if(!joined[0]||!joined[1])throw new AssertionError("Loop overlap "+joined[0]+" swap "+joined[1]);
         verifyPlayers(true);
         tap("Mute High pines");
         verifyPlayers(false);
@@ -104,6 +139,17 @@ public class MixerProbe extends Instrumentation {
             throw new AssertionError("Solo routing");
         tap("Exit solo");
         verifyPlayers(true);
+        tap("Session timer");bounds("Pomodoro");capture("timers");tap("Pomodoro");
+        SystemClock.sleep(850);
+        runOnMainSync(()->{
+            if(!Player.clock.isPomodoro())throw new AssertionError("Timer");
+            Player.clock.anchor=SystemClock.elapsedRealtime()-Player.clock.span;Player.live.syncClock();
+        });
+        SystemClock.sleep(1200);
+        if(!Player.clock.onBreak()||Player.live.phaseLevel!=.25f)throw new AssertionError("Auto break");
+        capture("break");
+        tap("Session timer");tap("Start next round");SystemClock.sleep(450);
+        if(Player.clock.round()!=2||Player.clock.onBreak())throw new AssertionError("Skip");
         tap("Pause");
         SystemClock.sleep(600);
         if(Player.active())throw new AssertionError("Players still running");
@@ -114,7 +160,7 @@ public class MixerProbe extends Instrumentation {
         runOnMainSync(()->{
             Player p=Player.live;
             ok[0]=p!=null&&p.ready&&p.fieldReady&&p.mp.isPlaying()&&p.fieldPlayer.isPlaying()&&
-                p.mix.output(0)==47&&p.mix.output(2)>0&&p.mix.recording()==Field.items[0]&&
+                p.mix.output(0)==30&&p.mix.output(2)>0&&p.mix.recording()==Field.items[0]&&
                 (p.fieldGain>0)==audible&&p.mix.output(1)==(audible?p.mix.nature:0);
         });
         if(!ok[0])throw new AssertionError("Independent playback failed "+audible);
@@ -124,8 +170,8 @@ public class MixerProbe extends Instrumentation {
         waitForIdleSync();SystemClock.sleep(400);
         Mix m=Player.active()?Player.live.mix:null;
         if(m==null)throw new AssertionError("No active player");
-        if(m.scene!=2||m.color!=color||m.base!=base||m.solo!=solo||
-            m.output(0)!=(solo==0?47:base)||m.output(1)!=(solo==0?0:m.nature)||
+        if(m.scene!=6||m.color!=color||m.base!=base||m.solo!=solo||
+            m.output(0)!=(solo==0?30:base)||m.output(1)!=(solo==0?0:m.nature)||
             !m.toString().equals(Mix.load(home).toString()))throw new AssertionError(m.toString());
         Bundle info=new Bundle();info.putString("signal",m.summary()+" "+m.output(0)+" / "+m.output(1));sendStatus(1,info);
     }
