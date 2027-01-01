@@ -142,12 +142,19 @@ public final class Home extends Activity {
         LinearLayout left=box(false);
         if(wide)add(body,left,0,-2,1.08f);else full(body,left);
         hero(left);gap(left,wide?16:compact?8:12);
+        if(m.sleep){
+            LinearLayout sleep=box(true);sleep.setBackground(shape(card,18));pad(sleep,10,6);
+            add(sleep,new Glyph(this,"moon",lilac),40,42,0);gap(sleep,5);
+            add(sleep,label("Two-minute fade at the end. No chime.",14,sub,false),0,-2,1);
+            full(left,sleep);
+        }else{
         LinearLayout task=box(true);tap(task,card,18,this::task);pad(task,7,wide?9:4);
         add(task,new Glyph(this,"task",accent),44,44,0);
         String note=prefs.getString("task","");
         TextView prompt=label(note.isEmpty()?"What’s your next small step?":note,quiet?20:15,note.isEmpty()?sub:fg,false);
         prompt.setMaxLines(3);prompt.setEllipsize(TextUtils.TruncateAt.END);
         add(task,prompt,0,-2,1);add(task,new Glyph(this,note.isEmpty()?"plus":"arrow",sub),42,44,0);full(left,task);
+        }
         if(quiet){gap(left,14);full(left,button("Show mixer",accent,0,()->{quiet=false;redraw();}));sync();return;}
         LinearLayout right=box(false);
         if(wide){gap(body,24);add(body,right,0,-2,1);}else{gap(body,compact?4:10);full(body,right);}
@@ -223,7 +230,7 @@ public final class Home extends Activity {
         Session clock=Player.clock;
         boolean engaged=playing||paused;
         long now=SystemClock.elapsedRealtime();
-        String state=engaged?((paused?"PAUSED  ·  ":"")+(quiet?"IN SESSION":clock.label())):
+        String state=engaged?((paused?"PAUSED  ·  ":"")+(quiet&&!m.sleep?"IN SESSION":clock.label())):
             Player.finished?"SESSION COMPLETE":m.sleep?"SLEEP  ·  SILENT END":!quiet&&m.restMinutes>0?m.timing().toUpperCase(Locale.ROOT)+"  ·  "+m.rounds+" ROUNDS":"READY";
         if(!status.getText().equals(state))status.setText(state);
         float route=engaged?clock.span==0?clock.elapsed(now)%3600000/3600000f:clock.progress(now):Player.finished?1:0;

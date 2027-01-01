@@ -34,14 +34,6 @@ adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/playing.png
 sleep 2
 adb exec-out screencap -p > captures/second.png
-adb shell cmd statusbar expand-notifications
-sleep 3
-adb exec-out screencap -p > captures/notification.png
-sleep 1
-adb exec-out screencap -p > captures/drift.png
-adb shell dumpsys notification > captures/card.txt
-adb shell cmd statusbar collapse
-sleep 2
 adb logcat -d -t 1500 | grep -i cove > captures/activity.txt || true
 adb shell input tap 136 594
 sleep 3
@@ -54,6 +46,25 @@ adb shell input keyboard keyevent KEYCODE_SPACE
 sleep 3
 adb shell dumpsys activity services "$pkg" > captures/keyboard.txt
 grep -q isForeground=true captures/keyboard.txt
+# Opening the shade can be slow on a CPU-only emulator. Exercise keyboard
+# resume before taking system screenshots so taps never land on SystemUI.
+adb shell cmd statusbar expand-notifications
+sleep 9
+adb exec-out screencap -p > captures/notification.png
+sleep 1
+adb exec-out screencap -p > captures/drift.png
+sleep 1
+adb exec-out screencap -p > captures/third.png
+adb shell dumpsys notification > captures/card.txt
+adb shell cmd statusbar collapse
+sleep 7
+adb shell input keyevent KEYCODE_SLEEP
+sleep 3
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 6
+adb exec-out screencap -p > captures/lock.png
+adb shell wm dismiss-keyguard
+sleep 3
 adb shell pm clear "$pkg"
 adb shell am force-stop "$pkg"
 adb shell wm size 1280x800

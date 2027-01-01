@@ -97,7 +97,7 @@ final class Nature {
         h.full(body,line);h.gap(body,8);
     }
     void remove(Field f,int scene){
-        if(h.m.scene==scene){h.toast("Choose another nature sound or tap Off first");return;}
+        if(h.m.scene==scene){h.toast("Choose another recording or tap Off first");return;}
         h.dialog("Remove "+f.name+"?").setMessage("Saved mixes using this sound will need to download it again.")
             .setPositiveButton("Remove",(a,b)->{if(!f.file(h).delete())h.toast("Could not remove file");draw();})
             .setNegativeButton("Keep",null).show();
@@ -107,7 +107,7 @@ final class Nature {
         dialog.dismiss();h.m.scene=scene;
         if(scene==5&&h.m.solo==1)h.m.solo=-1;
         h.custom();h.apply(false);
-        if(scene!=5&&h.m.output(1)==0)h.toast("Nature is muted. Tap its speaker to listen.");
+        if(scene!=5&&h.m.output(1)==0)h.toast("Recording muted. Tap its speaker to listen.");
     }
     void pickZip(){
         if(loading)return;
