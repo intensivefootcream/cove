@@ -3,7 +3,7 @@
 <p align="center">
 <a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-9be2cf?style=flat-square"></a>
 <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-ffb485?style=flat-square"></a>
-<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="1.5 MB" src="https://img.shields.io/badge/APK-1.5_MB-b7c7ee?style=flat-square"></a>
+<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="1.82 MB" src="https://img.shields.io/badge/APK-1.82_MB-b7c7ee?style=flat-square"></a>
 <a href="#permissions-and-privacy"><img alt="Offline playback" src="https://img.shields.io/badge/Playback-offline-9be2cf?style=flat-square"></a>
 <a href="https://github.com/intensivefootcream/cove/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/cove/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -36,27 +36,38 @@ flowchart TD
 
 | Typical task | In Cove |
 |---|---|
-| Find a background track | Combine a noise colour with one of 11 field recordings. Add a song as a third layer. |
+| Find a background track | Combine a noise colour with one of 12 field recordings. Add a song as a third layer. |
 | Get started when a full session feels too big | Choose **First five** and enter one concrete action, such as “Open the report”. |
 | Stay with the task | Focus view hides the mixer and clock. Look for the four corners on smaller screens. There are no streaks or scores. |
 | Identify a distracting sound | Tap **Solo** on that layer. **Exit** brings back the mix. Tap a speaker to mute or restore a layer. |
 | Return to a useful mix | Save the mix by name or use the quick panel to play your last settings. |
 
-## Nature library
+## Night train
 
-Real wind in pine trees, waves, rain, a stream, wood fire, rain against glass, Swedish woodland, night crickets, distant thunder and underwater sound. See the [complete catalogue and recording credits](docs/nature/v1/README.md).
+| A quiet carriage | Expanded notification |
+|---|---|
+| <img src="docs/images/train.png" width="300" alt="Night train with a moonlit viaduct and sleep timer"> | <img src="docs/images/notification.png" width="300" alt="Cove session controls in the Android notification shade"> |
+| Choose **Mixes → Night train**. The train moves across the bridge as the timer runs. | Allow notifications and expand the session card. Android 15 emulator shown. |
 
-1. Tap the nature sound in **Mixer**. Tap a download size to save that sound and select it. Press Play if the player is paused.
+Night train uses a real recording from a sleeping car at night, with Sleeper car at 44% and Brown noise at 14%. It mutes your Cove song and switches off alongside mode. Press Play and the mix will fade away over the last two minutes of a 45-minute session. There is no end chime. Use **Solo** on Sleeper car for train sounds alone.
+
+To use another duration or a different recording, tap the time and choose **Sleep timer**. Choose 15, 30, 45, 60, 90 or 120 minutes. Focus timers keep your existing chime preference. Only audio inside Cove fades.
+
+## Sound library
+
+Real wind in pine trees, waves, rain, a stream, wood fire, rain against glass, Swedish woodland, night crickets, distant thunder underwater sound and a train at night. See the [complete catalogue and recording credits](docs/nature/v1/README.md).
+
+1. Tap the recording name in **Mixer**. Tap a download size to save that sound and select it. Press Play if the player is paused.
 2. Tap **Solo** to hear the recording by itself. **Exit** restores your mix. A muted nature layer stays muted when you change sounds.
 3. Use **Manage** to remove individual downloads. Choose **Off** or another sound before removing the active one. You can download it again later.
 
-For offline setup use **Import ZIP** with the [complete recording pack](https://github.com/intensivefootcream/cove/releases/download/v1.2/Cove-Nature-1.2.zip), or the original six-file pack. Keep the ZIP intact. Cove recognises only the catalogue files and checks their sizes and SHA-256 digests. Country rain is in the APK and the ten optional downloads use about 25 MB. Older mixes automatically map rain, waves, pine wind, fire and streams to their field recordings. Select a mix to download any missing audio.
+For offline setup use **Import ZIP** with the [original 11-recording pack](https://github.com/intensivefootcream/cove/releases/download/v1.2/Cove-Nature-1.2.zip), or the original six-file pack. Keep the ZIP intact. Cove recognises only the catalogue files and checks their sizes and SHA-256 digests. Country rain and Sleeper car are in the APK and the ten optional downloads use about 25 MB. Older mixes automatically map rain, waves, pine wind, fire and streams to their field recordings. Select a mix to download any missing audio.
 
-**Loop crossfade** is in the Nature library and Settings. Cove cues a second copy, then fades the first out while the second fades in. The default is six seconds. Try twelve for wind and waves, or two if individual bird calls overlap. The new setting applies to the next transition. The music layer keeps its own loop. Distinct calls or thunder can still sound familiar on repeat.
+**Loop crossfade** is in the Sound library and Settings. Cove cues a second copy, then fades the first out while the second fades in. The default is six seconds. Try twelve for wind and waves, or two if individual bird calls overlap. The new setting applies to the next transition. The music layer keeps its own loop. Distinct calls or thunder can still sound familiar on repeat.
 
 ## Follow the boat
 
-Choose a postcard under **Mixes**. Each shows its sound layers, timer and download size or offline status. Built-in mixes keep your current music choice. Your own saved mixes restore their original music.
+Choose a postcard under **Mixes**. Each shows its sound layers, timer and download size or offline status. Built-in mixes keep your current music choice. Night train starts with the music layer muted. Your own saved mixes restore their original music.
 
 Tap the time beside Play to pick a session. Selecting another timer starts a fresh session if sound is already playing.
 
@@ -66,6 +77,7 @@ Tap the time beside Play to pick a session. Selecting another timer starts a fre
 | Quick sprints | Three 10-minute rounds with two-minute breaks. |
 | Deep work | Two 50-minute rounds with ten-minute breaks. |
 | Just start and Countdown | Five minutes or a single countdown of 1–720 minutes. |
+| Sleep timer | A two-minute fade and silent finish. |
 | Open focus | Count up until you decide to stop. |
 | Custom intervals | Choose a focus duration, break and number of rounds. |
 
@@ -79,20 +91,22 @@ The boat sails to the lighthouse during focus and returns during a break. Open f
 | Interactive preview in Cove on Android 15. Widget placement depends on your launcher. | The name, slider and percentage share a colour. Labels also show the level and mute state. |
 
 1. Open **Settings → Widgets** to try both layouts. Tap **Add Panorama to Home** or **Add Mini**, or use the Home screen widget picker.
-2. **Mini** shows the time and Play or Pause. **Panorama** adds a stepped sailboat, mix name, Next mix and End. On wider layouts, **+5** extends the current phase. The system updates the clock. The boat updates about every 30 seconds during playback.
+2. **Mini** shows the time and Play or Pause. **Panorama** adds a moving landscape, mix name, Next mix and End. On wider layouts, **+5** extends the current phase. The system updates the clock. The journey advances about every 30 seconds. Gentle motion adds ripples or twinkling stars where the host supports animation.
 3. Save two mixes with noise or nature to create a rotation. Next mix changes only the sound layers and keeps the timer and music. It skips missing downloads and song-only mixes. With fewer than two saved options it also offers Rainy desk and Rain study.
 4. Choose a black background or hide mix names in **Settings → Widgets**. Your task and song filename stay out of these controls. Cover art may still suggest the recording.
 
-**Lock screen.** Try the lock screen widget picker on compatible devices. On Galaxy devices with [Good Lock / LockStar](https://galaxystore.samsung.com/detail/com.samsung.systemui.lockstar), check its app widget options. For the [Galaxy Tab S11 Ultra](https://www.samsung.com/us/support/answer/ANS10007364/), enable **Settings → Lock screen → Now bar → Media player**. Start playback, then lock the screen. The system chooses the visible buttons and may require unlocking. Now Bar uses the media session and has its own layout.
+**Session card.** On Android 13 and later, allow notifications when you first play a mix in Cove. Swipe down to notifications and expand the Cove card for the panorama. The compact view shows the clock and a playback button. **Settings → Widgets** lets you disable the extra card or open Android notification settings. The standard media player remains separate. Black widget backgrounds and disabled animations suppress scene motion.
 
-**Timer chime.** A soft tap marks automatic phase changes and completion. Choose **Settings → Timer chime → Off**, **Whisper** (default) or **Soft**. Selecting a sound plays a preview using media volume. Manual skips are silent.
+**Lock screen.** Allow lock screen notifications for Cove. On Galaxy, choose **Cards** and allow Cove to show content if you want to see the mix. Android and One UI control how much appears while locked and may show a static or collapsed view. Try the lock screen widget picker on compatible devices. On Galaxy devices with [Good Lock / LockStar](https://galaxystore.samsung.com/detail/com.samsung.systemui.lockstar), check its app widget options. For the [Galaxy Tab S11 Ultra](https://www.samsung.com/us/support/answer/ANS10007364/), enable **Settings → Lock screen → Now bar → Media player**. Start playback, then lock the screen. The system chooses the visible buttons and may require unlocking. Now Bar uses the media session and has its own layout.
+
+**Timer chime.** A soft tap marks automatic focus timer changes and completion. Sleep timers always finish silently. Choose **Settings → Timer chime → Off**, **Whisper** (default) or **Soft**. Selecting a sound plays a preview using media volume. Manual skips are silent.
 
 ## Screenshots
 
 | Choose a soundscape | Set a timer |
 |---|---|
 | <img src="docs/images/mixes.png" width="325" alt="Mixes with hand-drawn landscapes, durations and download sizes"> | <img src="docs/images/timers.png" width="325" alt="The session timer with Pomodoro, sprints and open focus"> |
-| Twelve illustrated starting points. | Pick a rhythm or build your own. |
+| Thirteen illustrated starting points. | Pick a rhythm or build your own. |
 
 
 | Ready to start | Listen to one layer |
@@ -104,7 +118,7 @@ The boat sails to the lighthouse during focus and returns during a break. Open f
 
 Android 15 emulator captures. In a wide window the player stays beside the mixer.
 
-<img src="docs/images/library.png" width="360" alt="The Nature library with recordings, durations and download sizes">
+<img src="docs/images/library.png" width="360" alt="The Sound library with recordings, durations and download sizes">
 
 Each row shows the length and offline availability of a recording. Open **Loop crossfade** at the bottom to adjust the transition.
 
@@ -121,6 +135,7 @@ Already have Cove? Choose **Settings → Check now** or install the APK over the
 | Android permission or access | Purpose | When |
 |---|---|---|
 | Foreground service and media playback | Keep a visible media session while sound is playing | Required for playback |
+| Notifications | Show the optional silent session card while playing and briefly while paused | Optional |
 | Wake lock | Keep generating audio when the screen sleeps | Only during playback |
 | File picker grant | Read the song you select, including when a saved mix is recalled | Optional |
 | Internet | Download selected recordings and check or install updates from GitHub over HTTPS | Optional |
@@ -196,12 +211,12 @@ For your own release set `COVE_STORE` to an absolute path to your keystore with 
 
 | File | Role |
 |---|---|
-| Home, Coast, Voyage, CollectionView, Postcard, Glyph and Level | Responsive controls, accessible labels and hand-drawn scenery |
+| Home, Coast, Rail, Voyage, CollectionView, Postcard, Glyph and Level | Responsive controls, accessible labels and hand-drawn scenery |
 | Mix and Sound | Saved session settings and the stereo signal generators |
 | Player, Cross and Session | Foreground service, overlapping nature decoders, separate song, media session and focus timing |
 | Field and Nature | Catalogue, integrity checks, offline storage, import and picker |
 | Panel, Shortcut and Toggle | Quick Settings and the optional launcher action |
-| Harbor, Mini and WidgetSheet | Live Android widgets, privacy options and interactive preview |
+| Harbor, Mini, Card and WidgetSheet | Live Android widgets, privacy options and interactive preview |
 | Chime | Locally generated, volume-limited timer cue |
 | Updates and UpdateResult | GitHub release checks and Android installation |
 | tests | Standalone audio tests and a fresh-emulator smoke test |
@@ -209,7 +224,7 @@ For your own release set `COVE_STORE` to an absolute path to your keystore with 
 
 ## Compatibility
 
-Android 10+ (API 29). Targets Android 15 (API 35). The APK includes Country rain, which accounts for about 1.41 MB of the 1.51 MB download.
+Android 10+ (API 29). Targets Android 15 (API 35). Country rain and Sleeper car account for about 1.71 MB of the 1.82 MB APK.
 
 | Check | Coverage |
 |---|---|
@@ -218,9 +233,10 @@ Android 10+ (API 29). Targets Android 15 (API 35). The APK includes Country rain
 | Mixer | Raise High pines with Brown muted, switch to White while muted, restore the previous volume and switch colours in Solo |
 | Playback | Import three catalogue entries, use a recording as a local song, verify that both nature players overlap and hand off while noise and the song play |
 | Timing | Test a Pomodoro break and the next focus round on Android. Run accelerated clock checks for the final long break, open sessions, extensions and paused time |
+| Sleep | Play the bundled train mix, check the half-faded level, silent end and removal of the session card |
 | Signal | Verify digital silence after the 8 ms noise ramp, switches across all eight active colours and the equal-power fade curve |
 
-The emulator checks player state, gain and the same RemoteViews used by the widget preview. The screenshots are from inside Cove. Listening with headphones and testing physical lock screens, Samsung Now Bar and LockStar, DeX, Bluetooth latency and other music apps still need physical devices. Sound and battery use vary by device. No clinical or hearing calibration is implied.
+The emulator checks player state, gain and the same RemoteViews used by the widget preview. Screenshots show Cove and the Android notification shade. Listening with headphones and testing physical lock screens, Samsung Now Bar and LockStar, DeX, Bluetooth latency and other music apps still need physical devices. Sound and battery use vary by device. No clinical or hearing calibration is implied.
 
 ## Licence
 

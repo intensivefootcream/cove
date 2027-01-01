@@ -2,7 +2,7 @@
 
 These recordings are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The code licence does not change the dedication of the recordings.
 
-Each link points to the original Freesound page. Cove uses edited versions of the high-quality MP3 previews. I trimmed the recordings, filtered low rumble, balanced their levels and crossfaded the joins. Some tracks have gentle dynamic control. The underwater preview has one source channel. All files are encoded as 48 kHz Ogg Vorbis.
+Each link points to the original Freesound page. Cove uses edited versions of the high-quality MP3 previews. I trimmed the recordings, filtered low rumble, balanced their levels and used crossfades for looping. Some tracks have gentle dynamic control. The underwater preview has one source channel. All files are encoded as 48 kHz Ogg Vorbis.
 
 | Recording | Time | Recordist and source |
 |---|---|---|
@@ -17,3 +17,6 @@ Each link points to the original Freesound page. Cove uses edited versions of th
 | [Night crickets](09-Night-crickets.ogg) | 1:10 | [OwlStorm • Night Crickets Ambience on Rural Property](https://freesound.org/people/OwlStorm/sounds/320145/) |
 | [Distant thunder](10-Distant-thunder.ogg) | 1:16 | [RutgerMuller • Distant Thunder and Rain from Half Open Window 1.aif](https://freesound.org/people/RutgerMuller/sounds/158692/) |
 | [Underwater](11-Underwater.ogg) | 4:48 | [felix.blume • Sea underwater with waves, crustacean chirps and bubbles](https://freesound.org/people/felix.blume/sounds/705054/) |
+| [Sleeper car](12-Sleeper-car.ogg) | 0:25 | [Tineidae • night_train_inside](https://freesound.org/people/Tineidae/sounds/244382/) |
+
+Sleeper car comes from a field recording made inside a sleeping car at night. The 25.2-second edit uses a 32 Hz high-pass filter, a 9.2 kHz low-pass filter, gentle level balancing and peak limiting. Cove overlaps two decoders at playback. With the default six-second crossfade and 160 ms end allowance, the next pass starts about 19 seconds in. Wheel rhythms can still be recognisable.
