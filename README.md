@@ -3,7 +3,7 @@
 <p align="center">
 <a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-9be2cf?style=flat-square"></a>
 <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-ffb485?style=flat-square"></a>
-<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="1.82 MB" src="https://img.shields.io/badge/APK-1.82_MB-b7c7ee?style=flat-square"></a>
+<a href="https://github.com/intensivefootcream/cove/releases/latest"><img alt="1.81 MB" src="https://img.shields.io/badge/APK-1.81_MB-b7c7ee?style=flat-square"></a>
 <a href="#permissions-and-privacy"><img alt="Offline playback" src="https://img.shields.io/badge/Playback-offline-9be2cf?style=flat-square"></a>
 <a href="https://github.com/intensivefootcream/cove/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/cove/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -44,12 +44,14 @@ flowchart TD
 
 ## Night train
 
-| A quiet carriage | Expanded notification |
+| A quiet carriage | Android media controls |
 |---|---|
 | <img src="docs/images/train.png" width="300" alt="Night train with a moonlit viaduct and sleep timer"> | <img src="docs/images/notification.png" width="300" alt="Cove session controls in the Android notification shade"> |
-| Choose **Mixes → Night train**. The train moves across the bridge as the timer runs. | Allow notifications and expand the session card. Android 15 emulator shown. |
+| Choose **Mixes → Night train**. The train moves across the bridge as the timer runs. | Control playback from the system media player. Android 15 emulator shown. |
 
-Night train uses a real recording from a sleeping car at night, with Sleeper car at 44% and Brown noise at 14%. It mutes your Cove song and switches off alongside mode. Press Play and the mix will fade away over the last two minutes of a 45-minute session. There is no end chime. Use **Solo** on Sleeper car for train sounds alone.
+Night train uses a real recording from a sleeping car at night, with Sleeper car at 70% and Brown noise at 3%. It mutes your Cove song and switches off alongside mode. Press Play and the mix will fade away over the last two minutes of a 45-minute session. There is no end chime. Tap the Brown noise speaker to remove the remaining background layer.
+
+If you adjusted the old mix, select **Mixes → Night train** again for the new balance. Saved mixes keep their original levels.
 
 To use another duration or a different recording, tap the time and choose **Sleep timer**. Choose 15, 30, 45, 60, 90 or 120 minutes. Focus timers keep your existing chime preference. Only audio inside Cove fades.
 
@@ -95,9 +97,9 @@ The boat sails to the lighthouse during focus and returns during a break. Open f
 3. Save two mixes with noise or nature to create a rotation. Next mix changes only the sound layers and keeps the timer and music. It skips missing downloads and song-only mixes. With fewer than two saved options it also offers Rainy desk and Rain study.
 4. Choose a black background or hide mix names in **Settings → Widgets**. Your task and song filename stay out of these controls. Cover art may still suggest the recording.
 
-**Session card.** On Android 13 and later, allow notifications when you first play a mix in Cove. Swipe down to notifications and expand the Cove card for the panorama. The compact view shows the clock and a playback button. **Settings → Widgets** lets you disable the extra card or open Android notification settings. The standard media player remains separate. Black widget backgrounds and disabled animations suppress scene motion.
+**Media controls.** Use Android’s system player to pause, resume or switch mixes. Cove no longer posts a second notification. Black widget backgrounds and disabled animations suppress scene motion.
 
-**Lock screen.** Allow lock screen notifications for Cove. On Galaxy, choose **Cards** and allow Cove to show content if you want to see the mix. Android and One UI control how much appears while locked and may show a static or collapsed view. Try the lock screen widget picker on compatible devices. On Galaxy devices with [Good Lock / LockStar](https://galaxystore.samsung.com/detail/com.samsung.systemui.lockstar), check its app widget options. For the [Galaxy Tab S11 Ultra](https://www.samsung.com/us/support/answer/ANS10007364/), enable **Settings → Lock screen → Now bar → Media player**. Start playback, then lock the screen. The system chooses the visible buttons and may require unlocking. Now Bar uses the media session and has its own layout.
+**Lock screen.** Try the lock screen widget picker on compatible devices. On Galaxy devices with [Good Lock / LockStar](https://galaxystore.samsung.com/detail/com.samsung.systemui.lockstar), check its app widget options. For the [Galaxy Tab S11 Ultra](https://www.samsung.com/us/support/answer/ANS10007364/), enable **Settings → Lock screen → Now bar → Media player**. Start playback, then lock the screen. The system chooses the visible buttons and may require unlocking. Now Bar uses the media session and has its own layout.
 
 **Timer chime.** A soft tap marks automatic focus timer changes and completion. Sleep timers always finish silently. Choose **Settings → Timer chime → Off**, **Whisper** (default) or **Soft**. Selecting a sound plays a preview using media volume. Manual skips are silent.
 
@@ -135,7 +137,6 @@ Already have Cove? Choose **Settings → Check now** or install the APK over the
 | Android permission or access | Purpose | When |
 |---|---|---|
 | Foreground service and media playback | Keep a visible media session while sound is playing | Required for playback |
-| Notifications | Show the optional silent session card while playing and briefly while paused | Optional |
 | Wake lock | Keep generating audio when the screen sleeps | Only during playback |
 | File picker grant | Read the song you select, including when a saved mix is recalled | Optional |
 | Internet | Download selected recordings and check or install updates from GitHub over HTTPS | Optional |
@@ -216,7 +217,7 @@ For your own release set `COVE_STORE` to an absolute path to your keystore with 
 | Player, Cross and Session | Foreground service, overlapping nature decoders, separate song, media session and focus timing |
 | Field and Nature | Catalogue, integrity checks, offline storage, import and picker |
 | Panel, Shortcut and Toggle | Quick Settings and the optional launcher action |
-| Harbor, Mini, Card and WidgetSheet | Live Android widgets, privacy options and interactive preview |
+| Harbor, Mini and WidgetSheet | Live Android widgets, privacy options and interactive preview |
 | Chime | Locally generated, volume-limited timer cue |
 | Updates and UpdateResult | GitHub release checks and Android installation |
 | tests | Standalone audio tests and a fresh-emulator smoke test |
@@ -224,7 +225,7 @@ For your own release set `COVE_STORE` to an absolute path to your keystore with 
 
 ## Compatibility
 
-Android 10+ (API 29). Targets Android 15 (API 35). Country rain and Sleeper car account for about 1.71 MB of the 1.82 MB APK.
+Android 10+ (API 29). Targets Android 15 (API 35). Country rain and Sleeper car account for about 1.71 MB of the 1.81 MB APK.
 
 | Check | Coverage |
 |---|---|
@@ -233,7 +234,7 @@ Android 10+ (API 29). Targets Android 15 (API 35). Country rain and Sleeper car 
 | Mixer | Raise High pines with Brown muted, switch to White while muted, restore the previous volume and switch colours in Solo |
 | Playback | Import three catalogue entries, use a recording as a local song, verify that both nature players overlap and hand off while noise and the song play |
 | Timing | Test a Pomodoro break and the next focus round on Android. Run accelerated clock checks for the final long break, open sessions, extensions and paused time |
-| Sleep | Play the bundled train mix, check the half-faded level, silent end and removal of the session card |
+| Sleep | Check the train level without Solo, the two-minute fade, silent finish and upgrade of the original preset |
 | Signal | Verify digital silence after the 8 ms noise ramp, switches across all eight active colours and the equal-power fade curve |
 
 The emulator checks player state, gain and the same RemoteViews used by the widget preview. Screenshots show Cove and the Android notification shade. Listening with headphones and testing physical lock screens, Samsung Now Bar and LockStar, DeX, Bluetooth latency and other music apps still need physical devices. Sound and battery use vary by device. No clinical or hearing calibration is implied.
