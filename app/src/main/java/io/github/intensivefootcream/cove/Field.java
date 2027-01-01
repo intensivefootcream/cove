@@ -23,7 +23,8 @@ final class Field {
         new Field("08-Swedish-woods.ogg","Swedish woods","Creaking trees in Dalarna","Kristoffer_Andersson","https://freesound.org/people/Kristoffer_Andersson/sounds/687309/",2,125,2050990,"4e7b1ef1a8bbb0525b3c08a1b212cca00b5b0d272322078e77898e0b80ec49ad"),
         new Field("09-Night-crickets.ogg","Night crickets","Insects in rural Australia","OwlStorm","https://freesound.org/people/OwlStorm/sounds/320145/",2,70,1078942,"117d261b011441f3e879984d26baae3a4dd90676c8ccd46abb6a73c0df3be14b"),
         new Field("10-Distant-thunder.ogg","Distant thunder","Low rumbles through rain","RutgerMuller","https://freesound.org/people/RutgerMuller/sounds/158692/",0,76,1037459,"0c6282f4068217a2db9f434250239594b390903c3800f5dadff06a6f10ae4121"),
-        new Field("11-Underwater.ogg","Underwater","Bubbles and waves in Peru","felix.blume","https://freesound.org/people/felix.blume/sounds/705054/",1,288,2986069,"6bf67ddbd7e7f4b224023ba982eca756f5605d997f4eff65ae59d01148f37990")
+        new Field("11-Underwater.ogg","Underwater","Bubbles and waves in Peru","felix.blume","https://freesound.org/people/felix.blume/sounds/705054/",1,288,2986069,"6bf67ddbd7e7f4b224023ba982eca756f5605d997f4eff65ae59d01148f37990"),
+        new Field("12-Sleeper-car.ogg","Sleeper car","A train moving through the night","Tineidae","https://freesound.org/people/Tineidae/sounds/244382/",6,25,295722,"faaab274cdca5d94ae5233a3e056dc2ac53794adbcdf769f5419dfff91157f71")
     };
     static Field from(int scene){return scene>=6&&scene<6+items.length?items[scene-6]:null;}
     final String filename,name,detail,author,source,sha;
@@ -33,7 +34,7 @@ final class Field {
         this.source=source;this.art=art;this.seconds=seconds;this.size=size;this.sha=sha;
     }
     File file(Context c){return new File(c.getFilesDir(),filename);}
-    boolean included(){return this==items[2];}
+    boolean included(){return this==items[2]||this==items[11];}
     boolean ready(Context c){return included()||file(c).length()==size;}
     String length(){return String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);}
     String mb(){return String.format(Locale.ROOT,"%.1f MB",size/1e6);}

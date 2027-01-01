@@ -28,6 +28,7 @@ final class Glyph extends View {
             case "save":line(c,5,21,5,4,19,4,19,21,12,16,5,21);break;
             case "settings":for(int i=0;i<3;i++){int x=i==1?15:8,y=5+7*i;line(c,3,y,x-3,y);c.drawCircle(x,y,2.4f,p);line(c,x+3,y,21,y);}break;
             case "noise":for(int i=0;i<5;i++){int h=new int[]{3,7,10,5,2}[i];line(c,4+4*i,12-h,4+4*i,12+h);}break;
+            case "train":c.drawRoundRect(5,2,19,18,4,4,p);line(c,5,11,19,11);line(c,8,18,5,22);line(c,16,18,19,22);line(c,8,5,16,5);c.drawPoint(9,14.5f,p);c.drawPoint(15,14.5f,p);break;
             case "nature":c.drawArc(6,3,18,16,180,180,false,p);c.drawArc(2,8,10,16,90,183,false,p);c.drawArc(14,8,22,16,-90,180,false,p);line(c,6,16,18,16);for(int i=0;i<3;i++)line(c,8+4*i,19,7+4*i,21);break;
             case "music":line(c,9,17,9,6,20,3,20,15);c.drawOval(3,14,9,20,p);c.drawOval(14,12,20,18,p);break;
             case "plus":line(c,12,5,12,19);line(c,5,12,19,12);break;

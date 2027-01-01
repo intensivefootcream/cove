@@ -22,7 +22,7 @@ final class Nature {
         this.h=h;dialog=new Dialog(h,android.R.style.Theme_Material_Dialog_NoActionBar);
         LinearLayout all=h.box(false);h.pad(all,16,14);all.setBackground(h.shape(h.card,26));
         LinearLayout bar=h.box(true);
-        TextView title=h.label("Nature library",23,h.fg,true);h.pad(title,5,4);
+        TextView title=h.label("Sound library",23,h.fg,true);h.pad(title,5,4);
         h.add(bar,title,0,-2,1);
         h.add(bar,h.button("Close",h.accent,0,dialog::dismiss),-2,-2,0);
         h.full(all,bar);h.gap(all,4);
@@ -55,9 +55,9 @@ final class Nature {
         int count=0,total=0;
         for(Field f:Field.items)if(f.ready(h)&&!f.included()){count++;total+=f.size;}
         info.setText(manage?String.format(java.util.Locale.ROOT,"%d offline  ·  %.1f MB on this device",count,total/1e6):
-            "Real recordings. Tap a size to download and select. Country rain is included.");
+            "Country rain and Sleeper car are included. Tap a size to download other recordings.");
         {
-            for(int i=0;i<Field.items.length;i++){
+            for(int i:new int[]{0,11,2,1,3,4,5,6,7,8,9,10}){
                 Field f=Field.items[i];
                 if(!manage||f.ready(h)&&!f.included())row(i+6,f.name,f.length()+"  ·  "+f.detail,f);
             }
@@ -70,8 +70,8 @@ final class Nature {
     }
     void row(int scene,String name,String detail,Field f){
         int art=f.art;
-        String[] glyph={"nature","water","pine","fire","water"};
-        int[] shades={h.lilac,h.accent,h.accent,h.peach,h.lilac};
+        String[] glyph={"nature","water","pine","fire","water","nature","train"};
+        int[] shades={h.lilac,h.accent,h.accent,h.peach,h.lilac,h.accent,h.lilac};
         int color=shades[art];
         boolean ready=f.ready(h),selected=h.m.scene==scene;
         LinearLayout line=h.box(true);

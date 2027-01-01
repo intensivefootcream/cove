@@ -14,6 +14,7 @@ final class WidgetSheet {
     FrameLayout wide,mini;
     int width;
     int revision=-1;
+    TextView action,settings;
     WidgetSheet(Home home){
         h=home;dialog=new Dialog(h,android.R.style.Theme_Material_Dialog_NoActionBar);
         ScrollView sc=new ScrollView(h);sc.setBackground(h.shape(h.card,26));
@@ -30,11 +31,21 @@ final class WidgetSheet {
         h.full(copy,h.label("Just the clock and playback.",14,h.sub,false));h.gap(copy,8);
         h.full(copy,h.button("Add Mini",h.accent,h.tint(h.accent),()->pin(Mini.class)));
         h.add(row,copy,0,-2,1);h.full(body,row);
-        h.gap(body,18);h.full(body,h.label("On your lock screen",17,h.fg,true));h.gap(body,6);
-        h.full(body,h.label("Choose Cove in your lock screen widget picker. On supported Galaxy devices, try Good Lock → LockStar → App widgets. For media controls, enable Media player in Now Bar.",14,h.sub,false));
-        h.gap(body,12);h.full(body,h.label("The arrow cycles saved sound layers without changing your music or timer. Your task always stays in Cove.",14,h.sub,false));
-        h.gap(body,10);check("Hide mix names on widgets and media controls","hidden");
+        h.gap(body,14);h.full(body,h.label("Notifications & lock screen",17,h.fg,true));h.gap(body,5);
+        h.full(body,h.label("Play a mix, then expand Cove in notifications for the moving scene and controls.",14,h.sub,false));
+        h.gap(body,6);
+        action=h.button("Enable session card",h.accent,h.tint(h.accent),()->{
+            if(Card.enabled(h)&&Card.allowed(h)){h.prefs.edit().putBoolean("card",false).apply();Card.clear(h);}
+            else Card.enable(h);
+        });
+        h.full(body,action);h.gap(body,2);
+        settings=h.button("Android notification settings",h.accent,0,()->Card.settings(h));h.full(body,settings);
+        h.gap(body,4);
+        check("Hide mix names on widgets and media controls","hidden");
         check("Use a black widget background","blackWidget");
+        h.full(body,h.label("On Galaxy, allow lock screen notifications and choose Cards if available. Turn on Media player in Now Bar for Samsung’s own controls. For a separate widget, try Good Lock → LockStar → App widgets on supported devices.",14,h.sub,false));
+        h.gap(body,12);h.full(body,h.label("The arrow cycles saved sound layers without changing your music or timer. Your task always stays in Cove.",14,h.sub,false));
+
         dialog.setContentView(sc);dialog.getWindow().setBackgroundDrawable(new ColorDrawable(0));
         dialog.setOnDismissListener(d->h.timer.removeCallbacks(refresh));
     }
@@ -63,6 +74,8 @@ final class WidgetSheet {
     }
     final Runnable refresh=new Runnable(){public void run(){
         if(!dialog.isShowing()||h.isFinishing()||h.isDestroyed())return;
+        String label=Card.allowed(h)&&Card.enabled(h)?"Turn off session card":"Enable session card";
+        if(!label.equals(action.getText()))action.setText(label);
         if(revision!=Harbor.revision)draw();
         h.timer.postDelayed(this,350);
     }};

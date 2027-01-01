@@ -5,9 +5,9 @@ final class Session {
     static final long MINUTE=60000L;
     int work,shortBreak,rounds,phase;
     long span,anchor,held;
-    boolean paused;
+    boolean paused,sleep;
     void start(int work,int rest,int rounds,long now){
-        this.work=work;shortBreak=rest;this.rounds=rest==0?1:rounds;phase=0;
+        sleep=false;this.work=work;shortBreak=rest;this.rounds=rest==0?1:rounds;phase=0;
         paused=false;anchor=now;held=0;span=length();
     }
     boolean cycles(){return shortBreak>0;}
@@ -20,6 +20,7 @@ final class Session {
     }
     boolean isPomodoro(){return work==25&&shortBreak==5&&rounds==4;}
     String label(){
+        if(sleep)return "SLEEP";
         if(!cycles())return work==0?"OPEN FOCUS":"IN FOCUS";
         return (onBreak()?last()&&isPomodoro()?"LONG BREAK":"BREAK":"FOCUS")+"  ·  "+round()+" / "+rounds;
     }

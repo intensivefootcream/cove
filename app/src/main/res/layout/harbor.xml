@@ -3,11 +3,12 @@
     android:clipToOutline="true" android:background="@drawable/backdrop">
     <ImageView android:id="@+id/sky" android:layout_width="match_parent" android:layout_height="match_parent"
         android:scaleType="fitXY" android:importantForAccessibility="no"/>
+    <FrameLayout android:id="@+id/tide" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
         android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:paddingVertical="5dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:gravity="center_vertical" android:paddingLeft="5dp">
             <TextView android:id="@+id/stage" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textSize="11sp" android:letterSpacing=".12" android:fontFamily="sans-serif-medium"
+                android:ellipsize="end" android:textSize="11sp" android:letterSpacing=".12" android:fontFamily="sans-serif-medium"
                 android:textColor="#B9F3DD" android:text="COVE" android:singleLine="true"/>
             <TextView android:id="@+id/caption" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textSize="21sp" android:fontFamily="serif" android:layout_marginTop="2dp"

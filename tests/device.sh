@@ -13,12 +13,14 @@ for setting in window_animation_scale transition_animation_scale animator_durati
 adb shell wm size
 adb shell wm density
 adb install --no-incremental -r "$1"
+adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 zip -0jq /tmp/fields.zip docs/nature/v1/01-*.ogg docs/nature/v1/02-*.ogg docs/nature/v1/03-*.ogg
 adb shell run-as "$pkg" mkdir -p files
 adb shell -T "run-as $pkg sh -c 'cat > files/fields.zip'" < /tmp/fields.zip
 python3 tests/touch.py
 adb shell settings put global animator_duration_scale 1
 adb shell pm clear "$pkg"
+adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n "$pkg/.Home"
 sleep 7
 adb shell screencap -p /data/local/tmp/capture.png
@@ -32,6 +34,14 @@ adb shell screencap -p /data/local/tmp/capture.png
 adb pull /data/local/tmp/capture.png captures/playing.png
 sleep 2
 adb exec-out screencap -p > captures/second.png
+adb shell cmd statusbar expand-notifications
+sleep 3
+adb exec-out screencap -p > captures/notification.png
+sleep 1
+adb exec-out screencap -p > captures/drift.png
+adb shell dumpsys notification > captures/card.txt
+adb shell cmd statusbar collapse
+sleep 2
 adb logcat -d -t 1500 | grep -i cove > captures/activity.txt || true
 adb shell input tap 136 594
 sleep 3

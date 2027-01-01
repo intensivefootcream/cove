@@ -28,7 +28,7 @@ public final class Player extends Service {
         if(!p.contains("held"))return;
         Mix a=Mix.load(c);
         clock.start(a.minutes,a.restMinutes,a.rounds,SystemClock.elapsedRealtime());
-        clock.held=p.getLong("held",0);
+        clock.sleep=a.sleep;clock.held=p.getLong("held",0);
         clock.phase=p.getInt("phase",0);
         clock.span=p.getLong("span",clock.length());clock.paused=true;
         rest=clock.left(0);
@@ -50,7 +50,7 @@ public final class Player extends Service {
         if("stop".equals(action)){
             finished=false;rest=-1;position=0;pausedField=null;forget(c);
             if(live!=null)live.dismiss();
-            else c.getSystemService(NotificationManager.class).cancel(61);
+            else {c.getSystemService(NotificationManager.class).cancel(61);Card.clear(c);}
             Panel.refresh();Harbor.refresh(c);return;
         }
         if("extend".equals(action)&&rest>0){
@@ -115,7 +115,7 @@ public final class Player extends Service {
         public void onReceive(Context c,Intent i){if(AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction()))end(true);}
     };
     public void onCreate(){
-        super.onCreate();live=this;
+        super.onCreate();live=this;Card.channel(this);
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("audio","Playback",NotificationManager.IMPORTANCE_LOW));
         wake=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Cove:Audio");
         session=new MediaSession(this,"Cove");
@@ -132,11 +132,11 @@ public final class Player extends Service {
     public IBinder onBind(Intent intent){return null;}
     void resetClock(){
         clock.start(mix.minutes,mix.restMinutes,mix.rounds,SystemClock.elapsedRealtime());
-        syncClock();
+        clock.sleep=mix.sleep;syncClock();
     }
     void syncClock(){
         phaseLevel=clock.onBreak()?.25f:1;
-        fadeMs=clock.cycles()?3000:12000;
+        fadeMs=clock.sleep?Math.min(clock.span/2,120000):clock.cycles()?3000:12000;
         until=clock.span>0?clock.anchor+clock.span:0;
     }
     void phaseChanged(){
@@ -182,7 +182,7 @@ public final class Player extends Service {
     void publish(){
         if(!running&&rest<0)return;
         String title=Harbor.privateNames(this)?"Cove":mix.title;
-        String heading=clock.cycles()?title+"  ·  "+clock.label():title;
+        String heading=clock.cycles()||clock.sleep?title+"  ·  "+clock.label():title;
         String detail=Harbor.privateNames(this)?"Focus audio":mix.summary();
         int key=mix.scene*10+mix.color;
         if(artKey!=key){artKey=key;artwork=Harbor.cover(this,mix);}
@@ -209,12 +209,12 @@ public final class Player extends Service {
         if(clock.span>0)b.addAction(R.drawable.more,"+5 min",Harbor.button(this,"extend"));
         if(running)startForeground(61,b.build());
         else getSystemService(NotificationManager.class).notify(61,b.build());
-        Panel.refresh();Harbor.refresh(this);
+        Card.sync(this);Panel.refresh();Harbor.refresh(this);
     }
     void dismiss(){
         h.removeCallbacks(expire);session.setActive(false);
         stopForeground(STOP_FOREGROUND_REMOVE);
-        getSystemService(NotificationManager.class).cancel(61);
+        getSystemService(NotificationManager.class).cancel(61);Card.clear(this);
         stopSelf();
     }
     long nextWidget;
@@ -238,7 +238,7 @@ public final class Player extends Service {
     }
     void fieldError(){
         releaseField();
-        say(this,"Recording unavailable. Select it in Nature library to download it again.");
+        say(this,"Recording unavailable. Select it in Sound library to download it again.");
         end(true);
     }
     void volumes(){
@@ -353,14 +353,14 @@ public final class Player extends Service {
             if(!running)return;
             long now=SystemClock.elapsedRealtime();
             if(until!=0&&now>=until){
-                int bell=Mix.prefs(Player.this).getInt("bell",1);
+                int bell=clock.sleep?0:Mix.prefs(Player.this).getInt("bell",1);
                 if(!clock.advance(now)){
                     finished=true;end(false);Chime.play(bell);return;
                 }
                 Chime.play(bell);
                 phaseChanged();
             }
-            if(now>=nextWidget){nextWidget=now+30000;Harbor.refresh(Player.this);}
+            if(now>=nextWidget){if(nextWidget!=0)Card.sync(Player.this);nextWidget=now+30000;Harbor.refresh(Player.this);}
             try{blendField();}catch(Exception e){fieldError();return;}
             volumes();
             h.postDelayed(this,overlap?22:ready||fieldPlayer!=null?95:220);
@@ -416,7 +416,7 @@ public final class Player extends Service {
         }else{forget(this);dismiss();Panel.refresh();Harbor.refresh(this);}
     }
     public void onDestroy(){
-        end(false);h.removeCallbacks(expire);getSystemService(NotificationManager.class).cancel(61);
+        end(false);h.removeCallbacks(expire);getSystemService(NotificationManager.class).cancel(61);Card.clear(this);
         unregisterReceiver(unplug);session.release();live=null;super.onDestroy();
     }
 }

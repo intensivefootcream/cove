@@ -18,6 +18,8 @@ final class CollectionView {
         for(String key:keys)items.add(new Mix(h.prefs.getString(key,"{}")));
         items.add(new Mix());
         add("First five",0,6,30,55,5,0,1);
+        add("Night train",0,17,14,44,45,0,1);
+        items.get(items.size()-1).sleep=true;
         add("Rain study",3,8,19,58,25,5,4);
         add("Low tide",0,10,22,57,45,0,1);
         add("By the fire",1,11,26,48,25,5,4);
@@ -57,7 +59,7 @@ final class CollectionView {
             LinearLayout text=h.box(false);
             h.full(text,h.label(a.title,18,h.fg,true));h.gap(text,5);
             h.full(text,h.label(a.summary(),13,h.sub,false));h.gap(text,6);
-            Field f=a.recording();String note=a.timing()+(f!=null&&!f.ready(h)?"    ↓  "+f.mb():"    ·  Offline");
+            Field f=a.recording();String note=a.sleep?a.timing()+"  ·  Silent end":a.timing()+(f!=null&&!f.ready(h)?"    ↓  "+f.mb():"    ·  Offline");
             h.full(text,h.label(note,13,h.accent,true));
             item.setContentDescription(a.title+", "+a.summary()+", "+note);
             h.add(item,text,0,-2,1);h.add(row,item,0,-2,1);
@@ -73,6 +75,7 @@ final class CollectionView {
         if(f!=null&&!f.ready(h)){h.download(f,()->choose(a,saved));return;}
         if(!saved){
             a.uri=h.m.uri;a.music=h.m.music;a.song=h.m.song;a.alongside=h.m.alongside;a.lastMusic=h.m.lastMusic;
+            if(a.sleep){a.setLevel(2,0);a.alongside=false;}
         }
         if(!a.uri.equals(h.m.uri))Player.position=0;
         h.m=a;h.apply(true);h.cleanGrants();

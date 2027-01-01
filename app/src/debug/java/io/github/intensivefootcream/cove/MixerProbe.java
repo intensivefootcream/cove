@@ -70,6 +70,7 @@ public class MixerProbe extends Instrumentation {
             SystemClock.sleep(2000);
             if(!Player.active()||Player.clock.round()!=2)throw new AssertionError("Shortcut resume");
             runOnMainSync(()->Player.send(home,"stop"));
+            sleeper();
             result.putString("result","MIXER PASSED");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable failure){
@@ -83,6 +84,31 @@ public class MixerProbe extends Instrumentation {
         try(FileOutputStream file=home.openFileOutput(name+".png",0)){
             ui.takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,file);
         }
+    }
+    void sleeper()throws Exception{
+        runOnMainSync(()->{
+            home.prefs.edit().putBoolean("hidden",false).putInt("look",0).putInt("bell",1).apply();
+            home.redraw();
+        });
+        tap("Mixes");tap("Night train");tap("Play");SystemClock.sleep(1600);
+        Mix a=Mix.load(home);
+        if(!a.sleep||a.scene!=17||a.output(2)!=0||a.minutes!=45||!Player.clock.sleep||Player.live.fadeMs!=120000
+            ||!Player.live.fieldReady||!Player.live.fieldPlayer.isPlaying())throw new AssertionError("Sleep train "+a);
+        capture("train");
+        boolean found=false;
+        for(android.service.notification.StatusBarNotification n:Card.manager(home).getActiveNotifications())
+            if(n.getId()==Card.ID&&n.getNotification().bigContentView!=null)found=true;
+        if(!found)throw new AssertionError("Missing card");
+        runOnMainSync(()->{
+            Player.clock.anchor=SystemClock.elapsedRealtime()-Player.clock.span+60000;
+            Player.live.syncClock();
+            if(Math.abs(Player.live.gain()-.5f)>.01f)throw new AssertionError("Sleep fade");
+            Player.clock.anchor-=60001;Player.live.syncClock();
+        });
+        SystemClock.sleep(800);
+        if(Player.active()||Chime.player!=null)throw new AssertionError("Sleep end");
+        for(android.service.notification.StatusBarNotification n:Card.manager(home).getActiveNotifications())
+            if(n.getId()==Card.ID)throw new AssertionError("Lingering card");
     }
     void widgets()throws Exception{
         long left=Player.rest;

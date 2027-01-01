@@ -6,8 +6,8 @@ android {
         applicationId 'io.github.intensivefootcream.cove'
         minSdk 29
         targetSdk 35
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
     }
     signingConfigs {
         if (System.getenv('COVE_STORE')) {
@@ -24,10 +24,11 @@ android {
     }
 }
 
-// Bundle one real recording for first launch. The other clips are optional.
+// Bundle rain and train recordings for first launch. The other clips are optional.
 def rainFolder = layout.buildDirectory.dir('generated/rain')
 def rainCopy = tasks.register('includeRain', Copy) {
     from rootProject.file('docs/nature/v1/03-Country-rain.ogg')
+    from rootProject.file('docs/nature/v1/12-Sleeper-car.ogg')
     into rainFolder
 }
 android.sourceSets.main.assets.srcDir(rainFolder)

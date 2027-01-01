@@ -7,14 +7,14 @@ import android.os.SystemClock;
 final class Voyage extends View {
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path=new Path();
-    final boolean motion,quiet,wide;
+    final boolean motion,quiet,wide,rail;
     boolean moving,returning;
     float progress=-1;
     static long last;
     static double phase;
     float target;
     Voyage(Home h){
-        super(h);motion=h.prefs.getBoolean("motion",true)&&android.animation.ValueAnimator.areAnimatorsEnabled();
+        super(h);rail=h.m.scene==17;motion=h.prefs.getBoolean("motion",true)&&android.animation.ValueAnimator.areAnimatorsEnabled();
         wide=h.wide;quiet=h.quiet;p.setStrokeCap(Paint.Cap.ROUND);
     }
     void update(boolean active,float amount,boolean rest){
@@ -44,6 +44,7 @@ final class Voyage extends View {
             if(isHardwareAccelerated())postInvalidateOnAnimation();else postInvalidateDelayed(32);
         }else last=0;
         float t=motion?(float)phase:0,w=getWidth()/420f,h=getHeight()/250f;
+        if(rail){Rail.draw(c,p,path,getWidth(),getHeight(),t,quiet?.42f:Math.max(0,progress),false);return;}
         c.save();c.scale(w,h);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setColor(0xe519263e);
         for(int i=0;i<4;i++){

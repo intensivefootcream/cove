@@ -5,7 +5,7 @@ import java.util.Random;
 
 /** A pocket-sized landscape for every recording. */
 final class Postcard extends View {
-    final int id;
+    final int id; final boolean rail;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path path=new Path();
     Canvas c;
@@ -18,7 +18,7 @@ final class Postcard extends View {
         {0xff242545,0xffb392b0,0xff262641},{0xff5ebec3,0xff1a5270,0xff173550},
         {0xff176576,0xffbee5b2,0xff163d53}};
     Postcard(android.content.Context h,Mix a){
-        super(h);id=a.scene==8&&a.color==3?12:a.scene-5;android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xff162432);bg.setCornerRadius(15*h.getResources().getDisplayMetrics().density);setBackground(bg);setClipToOutline(true);
+        super(h);rail=a.scene==17;id=a.scene==8&&a.color==3?12:a.scene-5;android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xff162432);bg.setCornerRadius(15*h.getResources().getDisplayMetrics().density);setBackground(bg);setClipToOutline(true);
     }
     void tri(int col,float x,float y,float a,float b,float q,float r){
         p.setColor(col);path.rewind();path.moveTo(x,y);path.lineTo(a,b);path.lineTo(q,r);path.close();c.drawPath(path,p);
@@ -27,6 +27,7 @@ final class Postcard extends View {
         for(int i=0;i<4;i++){float d=h*(.08f+.043f*i),b=y-h*(.5f-i*.18f);tri(color,x-d,b,x,b-h*.5f,x+d,b);}
     }
     protected void onDraw(Canvas canvas){
+        if(rail){Rail.draw(canvas,p,path,getWidth(),getHeight(),0,.55f,true);return;}
         c=canvas;c.save();c.scale(getWidth()/100f,getHeight()/100f);
         int[] cols=palette[id];int ink=cols[2];Random r=new Random(47+id);
         p.setShader(new LinearGradient(0,0,0,72,cols[0],cols[1],Shader.TileMode.CLAMP));c.drawPaint(p);p.setShader(null);
