@@ -147,9 +147,7 @@ public class Harbor extends AppWidgetProvider {
     }
     static boolean privateNames(Context c){return Mix.prefs(c).getBoolean("hidden",false);}
     static RemoteViews make(Context c,boolean mini,int width,int height){
-        return make(c,mini,width,height,mini?R.layout.shell:R.layout.harbor);
-    }
-    static RemoteViews make(Context c,boolean mini,int width,int height,int layout){
+        int layout=mini?R.layout.shell:R.layout.harbor;
         Mix m=Mix.load(c);
         boolean active=Player.active(),paused=!active&&Player.rest>=0,session=active||paused;
         String state=paused?"PAUSED":active?Player.clock.label():Player.finished?"COMPLETE":"COVE";
@@ -161,9 +159,9 @@ public class Harbor extends AppWidgetProvider {
             v.removeAllViews(R.id.tide);
             if(moving)v.addView(R.id.tide,drift(c,m.scene==17));
         }
-        v.setImageViewBitmap(R.id.sky,layout==R.layout.strip?Bitmap.createScaledBitmap(cover(c,m),88,88,true):scene(c,m,mini,width,height,moving));
+        v.setImageViewBitmap(R.id.sky,scene(c,m,mini,width,height,moving));
         v.setOnClickPendingIntent(R.id.tile,PendingIntent.getActivity(c,26,new Intent(c,Home.class),FLAGS));
-        v.setTextViewText(R.id.stage,layout==R.layout.strip?(paused?"Paused":title):mini&&!session&&!Player.finished?title:state);
+        v.setTextViewText(R.id.stage,mini&&!session&&!Player.finished?title:state);
         v.setOnClickPendingIntent(R.id.toggle,button(c,"toggle"));
         v.setImageViewResource(R.id.toggle,active?R.drawable.hold:R.drawable.go);
         v.setContentDescription(R.id.toggle,active?"Pause":paused?"Resume":"Play");

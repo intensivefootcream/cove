@@ -49,7 +49,7 @@ public final class Home extends Activity {
         setContentView(root);redraw();
     }
     protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putBoolean("quiet",quiet);}
-    protected void onResume(){super.onResume();Card.channel(this);if(Player.live!=null)Card.sync(this);Mix saved=Mix.load(this);if(!saved.toString().equals(m.toString())){m=saved;redraw();}pulse.run();updates.onOpen();}
+    protected void onResume(){super.onResume();Mix saved=Mix.load(this);if(!saved.toString().equals(m.toString())){m=saved;redraw();}pulse.run();updates.onOpen();}
     protected void onPause(){timer.removeCallbacks(pulse);timer.removeCallbacks(stopSilent);stopSilent.run();super.onPause();}
     protected void onDestroy(){if(library!=null)library.dialog.dismiss();pool.shutdownNow();super.onDestroy();}
     public void onBackPressed(){if(quiet){quiet=false;redraw();}else super.onBackPressed();}
@@ -197,23 +197,12 @@ public final class Home extends Activity {
         height+=Math.max(0,Math.round((getResources().getConfiguration().fontScale-1)*110));
         add(parent,hero,-1,height,0);
     }
-    public void onRequestPermissionsResult(int code,String[] p,int[] result){
-        super.onRequestPermissionsResult(code,p,result);
-        if(code==Card.ID){
-            if(Card.allowed(this)){Card.sync(this);toast(Player.active()?"Expand Cove in notifications":"Press Play to show the session card");}
-            else toast("Playback still works. Enable the card in Settings → Widgets.");
-        }
-    }
     void toggle(){
         Field f=m.recording();
         if(!Player.active()&&m.output(1)>0&&f!=null&&!f.ready(this)){
             download(f,this::toggle);return;
         }
-        boolean starting=!Player.active()&&m.audible();
         Player.send(this,"toggle");sync();
-        if(starting&&Card.enabled(this)&&!Card.allowed(this)&&!prefs.getBoolean("asked",false)&&Build.VERSION.SDK_INT>=33){
-            Card.enable(this);
-        }
     }
     int revision;
     final Runnable pulse=new Runnable(){public void run(){
@@ -526,14 +515,14 @@ public final class Home extends Activity {
         PackageManager pm=getPackageManager();ComponentName toggle=new ComponentName(this,Toggle.class);
         boolean enabled=pm.getComponentEnabledSetting(toggle)==PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
         list("Settings",new String[]{"Widgets","Timer chime","Appearance","Add Quick Settings tile","Aster launcher icon","Automatic updates","Check now","About Cove","Gentle motion","Loop crossfade"},
-            new String[]{"Notification card, lock screen and Home widgets.",new String[]{"Off","Whisper","Soft"}[prefs.getInt("bell",1)]+"  ·  Preview the sound at the end of each interval.",looks[prefs.getInt("look",0)],"Play or pause from your quick panel.",enabled?"On  ·  Cove Toggle":"Off  ·  Long-press Cove for Play / Pause.",
+            new String[]{"Home widgets and lock screen privacy.",new String[]{"Off","Whisper","Soft"}[prefs.getInt("bell",1)]+"  ·  Preview the sound at the end of each interval.",looks[prefs.getInt("look",0)],"Play or pause from your quick panel.",enabled?"On  ·  Cove Toggle":"Off  ·  Long-press Cove for Play / Pause.",
             updates.modes[updates.mode()],"Version "+updates.current+"  ·  Check GitHub for a signed update.","Privacy, controls and source code",
             (prefs.getBoolean("motion",true)?"On":"Off")+"  ·  Birds, waves and a bobbing boat.",
             Player.cross(this)+" seconds  ·  Blend the end into the beginning."},-1,i->{
             switch(i-2){
                 case -2:new WidgetSheet(this).show();break;
                 case -1:bells();break;
-                case 6:list("Gentle motion",new String[]{"On","Off"},new String[]{"Animate the coast during playback when Android allows motion.","Still scenery. The boat marks progress in steps."},prefs.getBoolean("motion",true)?0:1,n->{prefs.edit().putBoolean("motion",n==0).apply();redraw();Card.sync(this);Harbor.refresh(this);});break;
+                case 6:list("Gentle motion",new String[]{"On","Off"},new String[]{"Animate the coast during playback when Android allows motion.","Still scenery. The boat marks progress in steps."},prefs.getBoolean("motion",true)?0:1,n->{prefs.edit().putBoolean("motion",n==0).apply();redraw();Harbor.refresh(this);});break;
                 case 7:crossfade();break;
                 case 0:list("Appearance",looks,null,prefs.getInt("look",0),j->{prefs.edit().putInt("look",j).apply();redraw();});break;
                 case 1:tile();break;

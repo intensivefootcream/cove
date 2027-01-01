@@ -18,7 +18,7 @@ final class CollectionView {
         for(String key:keys)items.add(new Mix(h.prefs.getString(key,"{}")));
         items.add(new Mix());
         add("First five",0,6,30,55,5,0,1);
-        add("Night train",0,17,14,44,45,0,1);
+        add("Night train",0,17,Mix.RAIL_NOISE,Mix.RAIL_TRAIN,45,0,1);
         items.get(items.size()-1).sleep=true;
         add("Rain study",3,8,19,58,25,5,4);
         add("Low tide",0,10,22,57,45,0,1);

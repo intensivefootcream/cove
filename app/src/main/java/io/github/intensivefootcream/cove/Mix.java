@@ -59,7 +59,25 @@ final class Mix {
         catch(JSONException e){throw new AssertionError(e);}
     }
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("cove",0);}
-    static Mix load(Context c){return new Mix(prefs(c).getString("mix","{}"));}
+    static final int RAIL_NOISE=3, RAIL_TRAIN=70;
+    static Mix load(Context c){
+        SharedPreferences store=prefs(c);
+        Mix a=new Mix(store.getString("mix","{}"));
+        if(!store.getBoolean("train16",false)){
+            SharedPreferences.Editor change=store.edit().putBoolean("train16",true);
+            // Upgrade only the unedited 1.5 preset. Never change a user's named mix or timer.
+            if(a.scene==17&&a.color==0&&a.base==14&&a.nature==44&&a.title.equals("Night train")
+                    &&a.solo==-1&&a.music==0&&!store.contains("saved.Night train")){
+                a.base=RAIL_NOISE;a.nature=RAIL_TRAIN;
+                change.putString("mix",a.toString());
+            }
+            change.remove("asked").remove("card").apply();
+            android.app.NotificationManager nm=c.getSystemService(android.app.NotificationManager.class);
+            nm.cancel(62);
+            if(nm.getNotificationChannel("timer")!=null)nm.deleteNotificationChannel("timer");
+        }
+        return a;
+    }
     void save(Context c){prefs(c).edit().putString("mix",toString()).apply();}
     String timing(){
         if(sleep)return "Sleep · "+minutes+" min";

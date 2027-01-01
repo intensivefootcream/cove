@@ -95,10 +95,10 @@ public class MixerProbe extends Instrumentation {
         if(!a.sleep||a.scene!=17||a.output(2)!=0||a.minutes!=45||!Player.clock.sleep||Player.live.fadeMs!=120000
             ||!Player.live.fieldReady||!Player.live.fieldPlayer.isPlaying())throw new AssertionError("Sleep train "+a);
         capture("train");
-        boolean found=false;
-        for(android.service.notification.StatusBarNotification n:Card.manager(home).getActiveNotifications())
-            if(n.getId()==Card.ID&&n.getNotification().bigContentView!=null)found=true;
-        if(!found)throw new AssertionError("Missing card");
+        if(a.solo!=-1||a.output(0)!=3||a.output(1)!=70||Player.live.fieldGain<.64f)throw new AssertionError("Train balance "+a);
+        for(android.service.notification.StatusBarNotification n:home.getSystemService(NotificationManager.class).getActiveNotifications())
+            if(n.getId()!=61)throw new AssertionError("Unexpected second notification");
+        if(!Player.live.session.isActive())throw new AssertionError("No media session");
         runOnMainSync(()->{
             Player.clock.anchor=SystemClock.elapsedRealtime()-Player.clock.span+60000;
             Player.live.syncClock();
@@ -107,8 +107,16 @@ public class MixerProbe extends Instrumentation {
         });
         SystemClock.sleep(800);
         if(Player.active()||Chime.player!=null)throw new AssertionError("Sleep end");
-        for(android.service.notification.StatusBarNotification n:Card.manager(home).getActiveNotifications())
-            if(n.getId()==Card.ID)throw new AssertionError("Lingering card");
+        runOnMainSync(()->{
+            Mix old=new Mix(a);old.base=14;old.nature=44;old.minutes=90;
+            home.prefs.edit().remove("train16").putString("mix",old.toString()).apply();
+            Mix upgraded=Mix.load(home);
+            if(upgraded.base!=3||upgraded.nature!=70||upgraded.minutes!=90)throw new AssertionError("Train upgrade");
+            old.nature=33;
+            home.prefs.edit().remove("train16").putString("mix",old.toString()).apply();
+            if(Mix.load(home).nature!=33)throw new AssertionError("Changed user mix");
+            a.save(home);
+        });
     }
     void widgets()throws Exception{
         long left=Player.rest;

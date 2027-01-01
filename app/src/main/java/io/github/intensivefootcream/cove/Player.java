@@ -50,7 +50,7 @@ public final class Player extends Service {
         if("stop".equals(action)){
             finished=false;rest=-1;position=0;pausedField=null;forget(c);
             if(live!=null)live.dismiss();
-            else {c.getSystemService(NotificationManager.class).cancel(61);Card.clear(c);}
+            else {c.getSystemService(NotificationManager.class).cancel(61);}
             Panel.refresh();Harbor.refresh(c);return;
         }
         if("extend".equals(action)&&rest>0){
@@ -115,7 +115,7 @@ public final class Player extends Service {
         public void onReceive(Context c,Intent i){if(AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction()))end(true);}
     };
     public void onCreate(){
-        super.onCreate();live=this;Card.channel(this);
+        super.onCreate();live=this;
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("audio","Playback",NotificationManager.IMPORTANCE_LOW));
         wake=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Cove:Audio");
         session=new MediaSession(this,"Cove");
@@ -209,12 +209,12 @@ public final class Player extends Service {
         if(clock.span>0)b.addAction(R.drawable.more,"+5 min",Harbor.button(this,"extend"));
         if(running)startForeground(61,b.build());
         else getSystemService(NotificationManager.class).notify(61,b.build());
-        Card.sync(this);Panel.refresh();Harbor.refresh(this);
+        Panel.refresh();Harbor.refresh(this);
     }
     void dismiss(){
         h.removeCallbacks(expire);session.setActive(false);
         stopForeground(STOP_FOREGROUND_REMOVE);
-        getSystemService(NotificationManager.class).cancel(61);Card.clear(this);
+        getSystemService(NotificationManager.class).cancel(61);
         stopSelf();
     }
     long nextWidget;
@@ -360,7 +360,7 @@ public final class Player extends Service {
                 Chime.play(bell);
                 phaseChanged();
             }
-            if(now>=nextWidget){if(nextWidget!=0)Card.sync(Player.this);nextWidget=now+30000;Harbor.refresh(Player.this);}
+            if(now>=nextWidget){nextWidget=now+30000;Harbor.refresh(Player.this);}
             try{blendField();}catch(Exception e){fieldError();return;}
             volumes();
             h.postDelayed(this,overlap?22:ready||fieldPlayer!=null?95:220);
@@ -416,7 +416,7 @@ public final class Player extends Service {
         }else{forget(this);dismiss();Panel.refresh();Harbor.refresh(this);}
     }
     public void onDestroy(){
-        end(false);h.removeCallbacks(expire);getSystemService(NotificationManager.class).cancel(61);Card.clear(this);
+        end(false);h.removeCallbacks(expire);getSystemService(NotificationManager.class).cancel(61);
         unregisterReceiver(unplug);session.release();live=null;super.onDestroy();
     }
 }

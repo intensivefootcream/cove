@@ -13,14 +13,12 @@ for setting in window_animation_scale transition_animation_scale animator_durati
 adb shell wm size
 adb shell wm density
 adb install --no-incremental -r "$1"
-adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 zip -0jq /tmp/fields.zip docs/nature/v1/01-*.ogg docs/nature/v1/02-*.ogg docs/nature/v1/03-*.ogg
 adb shell run-as "$pkg" mkdir -p files
 adb shell -T "run-as $pkg sh -c 'cat > files/fields.zip'" < /tmp/fields.zip
 python3 tests/touch.py
 adb shell settings put global animator_duration_scale 1
 adb shell pm clear "$pkg"
-adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n "$pkg/.Home"
 sleep 7
 adb shell screencap -p /data/local/tmp/capture.png
@@ -51,20 +49,9 @@ grep -q isForeground=true captures/keyboard.txt
 adb shell cmd statusbar expand-notifications
 sleep 9
 adb exec-out screencap -p > captures/notification.png
-sleep 1
-adb exec-out screencap -p > captures/drift.png
-sleep 1
-adb exec-out screencap -p > captures/third.png
-adb shell dumpsys notification > captures/card.txt
+adb shell dumpsys notification > captures/media-notifications.txt
 adb shell cmd statusbar collapse
 sleep 7
-adb shell input keyevent KEYCODE_SLEEP
-sleep 3
-adb shell input keyevent KEYCODE_WAKEUP
-sleep 6
-adb exec-out screencap -p > captures/lock.png
-adb shell wm dismiss-keyguard
-sleep 3
 adb shell pm clear "$pkg"
 adb shell am force-stop "$pkg"
 adb shell wm size 1280x800
